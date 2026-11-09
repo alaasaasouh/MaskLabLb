@@ -1,7 +1,8 @@
 /* Pure cart and pricing functions, shared by the browser and Node checks. */
 (function (root) {
   const config = root.MASKLAB || require('./products.js');
-  const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: config.product.currency, maximumFractionDigits: 2 }).format(cents / 100);
+  const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: config.product.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(cents / 100);
+  const savingsLabel = config.promotion.active ? 'Black November + bundle savings' : 'Bundle savings';
   function sanitizeCart(value) {
     if (!Array.isArray(value)) return [];
     const quantities = new Map();
@@ -14,9 +15,9 @@
   function priceCart(cart) {
     const items = sanitizeCart(cart);
     const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
-    const subtotal = quantity * config.product.unitPrice;
+    const subtotal = quantity * config.product.regularPrice;
     const needsQuote = false;
-    // Keep the repeating per-mask rate exact until rounding the order to cents.
+    // Three or more keep the three-mask offer's per-mask rate ($13 during Black November).
     const total = quantity >= 3 ? Math.round(quantity * config.pricing.bundles[3] / 3) : (config.pricing.bundles[quantity] ?? subtotal);
     const delivery = quantity && total <= config.pricing.freeDeliveryAbove ? config.pricing.deliveryFee : 0;
     return { quantity, subtotal, total, delivery, grandTotal: total + delivery, savings: subtotal - total, needsQuote };
@@ -33,7 +34,8 @@
   }
   function unitRate(cart) {
     const { quantity } = priceCart(cart);
-    return quantity >= 3 ? '$' + (config.pricing.bundles[3] / 300).toFixed(3) + ' approx.' : money(quantity === 2 ? config.pricing.bundles[2] / 2 : config.product.unitPrice);
+    if (quantity >= 3 && config.pricing.bundles[3] % 3 !== 0) return '$' + (config.pricing.bundles[3] / 300).toFixed(3) + ' approx.';
+    return money(quantity >= 3 ? config.pricing.bundles[3] / 3 : quantity === 2 ? config.pricing.bundles[2] / 2 : config.product.unitPrice);
   }
   function buildMessage(cart, customer) {
     const items = sanitizeCart(cart);
@@ -44,8 +46,8 @@
       const design = config.designs.find(d => d.id === item.id);
       lines.push(`${design.name} × ${item.quantity}`, `Applied price per mask: ${unitRate(items)} | Item total: ${money(item.total)}`, '');
     });
-    lines.push('*ORDER SUMMARY*', `Total masks: ${price.quantity}`, `Subtotal before bundle savings: ${money(price.subtotal)}`,
-      `Bundle savings: ${price.needsQuote ? 'To confirm (order above 3 masks)' : money(price.savings)}`,
+    lines.push('*ORDER SUMMARY*', `Total masks: ${price.quantity}`, `Subtotal before savings: ${money(price.subtotal)}`,
+      `${savingsLabel}: ${price.needsQuote ? 'To confirm (order above 3 masks)' : money(price.savings)}`,
       `Merchandise total: ${price.needsQuote ? 'Please quote this order' : money(price.total)}`,
       `Delivery fee: ${money(price.delivery)}`, `Order total: ${money(price.grandTotal)}`, '', '*CUSTOMER DETAILS*',
       `Name: ${customer.name.trim()}`, `Phone: ${customer.phone.trim()}`, `City / area: ${customer.area.trim()}`, `Delivery address: ${customer.address.trim()}`);
@@ -56,7 +58,7 @@
     lines.push('', 'Please confirm availability and delivery. Thank you!');
     return lines.join('\n');
   }
-  const api = { pricedItems, unitRate, money, sanitizeCart, priceCart, buildMessage };
+  const api = { pricedItems, unitRate, money, savingsLabel, sanitizeCart, priceCart, buildMessage };
   root.MasklabCommerce = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const config = window.MASKLAB;
-  const { pricedItems, unitRate, money, sanitizeCart, priceCart, buildMessage } = window.MasklabCommerce;
+  const { pricedItems, unitRate, money, savingsLabel, sanitizeCart, priceCart, buildMessage } = window.MasklabCommerce;
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
   const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -11,10 +11,37 @@
   let quickQuantity = 1;
   let toastTimer;
   const dialogTriggers = new WeakMap();
+  const sale = config.promotion.active;
+  document.body.classList.toggle('sale-active', sale);
+  $$('[data-open-promotion]').forEach(button => { button.hidden = !sale; });
+  $('.collection-note').textContent = `Your personality, your combination. ${sale ? 'Black November + bundle' : 'Bundle'} savings apply automatically in your bag.`;
+  const listedPrice = () => `${sale ? `<del><span class="sr-only">Regular price </span>${money(config.product.regularPrice)}</del>` : ''}<strong><span class="sr-only">${sale ? 'Sale price ' : 'Price '}</span>${money(config.product.unitPrice)}</strong>`;
   // Promotional copy uses the same price configuration as the cart.
   $('.announcement a').textContent = `2 for ${money(config.pricing.bundles[2])} / 3 for ${money(config.pricing.bundles[3])} ↗`;
   $('.collection-toolbar > p').textContent = `Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])}`;
+  $('.bundle-note').textContent = `Mix and match all 11 designs. Three or more masks are ${unitRate([{id: config.designs[0].id, quantity: 3}])} each. ${sale ? 'Black November prices are 20% off our regular offers, rounded down to whole dollars. ' : ''}${money(config.pricing.deliveryFee)} delivery, added at checkout. Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings.`;
   try { cart = sanitizeCart(JSON.parse(localStorage.getItem(storageKey))); } catch { /* A blocked or old storage entry must never prevent shopping. */ }
+  const promotionDialog = $('#promotion-dialog');
+  const promotion = window.MasklabPromotion.create({
+    enabled: sale,
+    campaignId: config.promotion.id,
+    canShowAutomatically: () => !document.querySelector('dialog[open]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'),
+    onShow: trigger => {
+      if (document.querySelector('dialog[open]')) return false;
+      const returnFocus = document.activeElement === document.body ? $('[data-open-promotion]') : document.activeElement;
+      openDialog(promotionDialog, trigger || returnFocus);
+      return true;
+    }
+  });
+  promotionDialog.addEventListener('close', () => promotion.dismiss());
+  if (sale) {
+    $('#promotion-prices').innerHTML = [1, 2, 3].map(quantity => `<div><span>${quantity} ${quantity === 1 ? 'MASK' : 'MASKS'}</span><del><span class="sr-only">Regular price </span>${money(config.pricing.regularBundles[quantity])}</del><strong><span class="sr-only">Sale price </span>${money(config.pricing.bundles[quantity])}</strong></div>`).join('');
+    $$('[data-open-promotion]').forEach(button => button.addEventListener('click', event => promotion.open(event.currentTarget)));
+    $('[data-promotion-shop]').addEventListener('click', () => {
+      dialogTriggers.set(promotionDialog, $('#shop-title'));
+      closeDialog(promotionDialog);
+    });
+  }
 
   function notify(message) {
     $('#toast').textContent = message;
@@ -23,6 +50,7 @@
     toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 3000);
   }
   function openDialog(dialog, trigger = document.activeElement) {
+    if (['quick-view', 'cart-drawer', 'checkout-dialog'].includes(dialog.id)) promotion.suppress();
     dialogTriggers.set(dialog, trigger);
     if (!dialog.open) dialog.showModal();
   }
@@ -57,7 +85,7 @@
           <img src="${design.thumbnail}" srcset="${design.thumbnail} 480w, ${design.image} 850w" sizes="(max-width: 600px) 45vw, (max-width: 850px) 30vw, 23vw" width="1068" height="1472" alt="${design.name} balaclava, full design" loading="lazy" decoding="async">
           <span class="quick-label">TAKE A CLOSER LOOK ↗</span>
         </button>
-        <div class="product-info"><div><h3>${design.name}</h3><p>MASKLAB BALACLAVA</p></div><span class="price">${money(config.product.unitPrice)}</span></div>
+        <div class="product-info"><div><h3>${design.name}</h3><p>MASKLAB BALACLAVA</p></div><span class="price">${listedPrice()}</span></div>
         <button class="add-button" data-add="${design.id}" aria-label="${design.name}${design.available === false ? ": currently unavailable" : ": order"}" ${design.available === false ? "disabled" : ""}><span>${design.available === false ? "CURRENTLY UNAVAILABLE" : "ORDER"}</span>${icon('bag')}</button>
       </article>`).join('') + `<article class="editorial-tile"><div><p class="eyebrow">11 FACES. ALL YOU.</p><h3>CAN'T<br>PICK<br>JUST ONE?</h3><p>Good. You don't have to.<br>Mix your favorites and save.</p></div><span class="tile-star" aria-hidden="true">✳</span><a class="text-link" href="#bundles">MEET THE BUNDLES ${icon('arrow')}</a></article>`;
   }
@@ -78,7 +106,7 @@
 
   function renderQuickView() {
     const design = config.designs.find(d => d.id === quickId);
-    $('#quick-content').innerHTML = `<div class="quick-layout"><div class="quick-image"><img src="${design.image}" width="1068" height="1472" alt="${design.name} balaclava"></div><div class="quick-info"><p class="eyebrow">YOUR NEXT PERSONALITY</p><h2 id="quick-title">${design.name}</h2><p class="quick-price">${money(config.product.unitPrice)}</p><p class="quick-subtitle">One MASKLAB balaclava. A whole new attitude. Goggles and other accessories are not included.</p><label class="design-label">CHOOSE YOUR DESIGN<select class="design-select" id="quick-design">${config.designs.map(d => `<option value="${d.id}" ${d.id === quickId ? 'selected' : ''}>${d.name}${d.available === false ? " - Currently unavailable" : ""}</option>`).join('')}</select></label><p class="quick-bundle">Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])}</p><div class="quick-buy"><div class="quantity-control"><button data-quick-delta="-1" aria-label="Decrease quantity" ${quickQuantity === 1 ? 'disabled' : ''}>−</button><output id="quick-quantity" aria-live="polite">${quickQuantity}</output><button data-quick-delta="1" aria-label="Increase quantity" ${quickQuantity === 99 ? 'disabled' : ''}>+</button></div><button class="button button-blue" id="quick-add" ${design.available === false ? "disabled" : ""}>${design.available === false ? "CURRENTLY UNAVAILABLE" : "ORDER"} ${icon('bag')}</button></div><details><summary>Sizing & care</summary><p id="quick-care"></p></details><details><summary>Delivery & ordering</summary><p>Order on WhatsApp or place your order here with cash on delivery. Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Availability and delivery are confirmed by Masklab.</p></details></div></div>`;
+    $('#quick-content').innerHTML = `<div class="quick-layout"><div class="quick-image"><img src="${design.image}" width="1068" height="1472" alt="${design.name} balaclava"></div><div class="quick-info"><p class="eyebrow">YOUR NEXT PERSONALITY</p><h2 id="quick-title">${design.name}</h2><p class="quick-price">${listedPrice()}</p><p class="quick-subtitle">One MASKLAB balaclava. A whole new attitude. Goggles and other accessories are not included.</p><label class="design-label">CHOOSE YOUR DESIGN<select class="design-select" id="quick-design">${config.designs.map(d => `<option value="${d.id}" ${d.id === quickId ? 'selected' : ''}>${d.name}${d.available === false ? " - Currently unavailable" : ""}</option>`).join('')}</select></label><p class="quick-bundle">Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])}</p><div class="quick-buy"><div class="quantity-control"><button data-quick-delta="-1" aria-label="Decrease quantity" ${quickQuantity === 1 ? 'disabled' : ''}>−</button><output id="quick-quantity" aria-live="polite">${quickQuantity}</output><button data-quick-delta="1" aria-label="Increase quantity" ${quickQuantity === 99 ? 'disabled' : ''}>+</button></div><button class="button button-blue" id="quick-add" ${design.available === false ? "disabled" : ""}>${design.available === false ? "CURRENTLY UNAVAILABLE" : "ORDER"} ${icon('bag')}</button></div><details><summary>Sizing & care</summary><p id="quick-care"></p></details><details><summary>Delivery & ordering</summary><p>Order on WhatsApp or place your order here with cash on delivery. Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Availability and delivery are confirmed by Masklab.</p></details></div></div>`;
     $('#quick-care').textContent = [config.details.sizing || 'Sizing information will be available soon.', config.details.care || 'Care instructions will be available soon.'].join('\n\n');
   }
   $('#quick-content').addEventListener('change', event => {
@@ -109,6 +137,7 @@
   function addToCart(id, quantity) {
     const design = config.designs.find(d => d.id === id);
     if (!design || design.available === false) return;
+    promotion.suppress();
     const existing = cart.find(item => item.id === id);
     const before = existing?.quantity || 0;
     if (existing) existing.quantity = Math.min(99, before + quantity);
@@ -125,8 +154,8 @@
       : `<span>${money(price.delivery)}</span>`;
     const deliveryNote = freeDelivery
       ? `Free delivery unlocked! Your merchandise total is above ${money(config.pricing.freeDeliveryAbove)}.`
-      : `Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after bundle savings. Applied automatically.`;
-    return `<div class="summary-row"><span>Subtotal (${price.quantity} ${price.quantity === 1 ? 'mask' : 'masks'})</span><span>${money(price.subtotal)}</span></div><div class="summary-row savings"><span>Bundle savings</span><span>&minus;${money(price.savings)}</span></div><div class="summary-row"><span>Merchandise total</span><span>${money(price.total)}</span></div><div class="summary-row${freeDelivery ? ' delivery-free' : ''}"><span>Delivery</span>${deliveryMarkup}</div><p class="delivery-offer${freeDelivery ? ' unlocked' : ''}">${deliveryNote}</p><div class="summary-row total"><span>Order total</span><span>${money(price.grandTotal)}</span></div>`;
+      : `Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings. Applied automatically.`;
+    return `<div class="summary-row"><span>Subtotal (${price.quantity} ${price.quantity === 1 ? 'mask' : 'masks'})</span><span>${money(price.subtotal)}</span></div><div class="summary-row savings"><span>${savingsLabel}</span><span>&minus;${money(price.savings)}</span></div><div class="summary-row"><span>Merchandise total</span><span>${money(price.total)}</span></div><div class="summary-row${freeDelivery ? ' delivery-free' : ''}"><span>Delivery</span>${deliveryMarkup}</div><p class="delivery-offer${freeDelivery ? ' unlocked' : ''}">${deliveryNote}</p><div class="summary-row total"><span>Order total</span><span>${money(price.grandTotal)}</span></div>`;
   }
   function renderCart() {
     const price = priceCart(cart);
@@ -286,19 +315,19 @@
 
   $('#bundle-grid').innerHTML = [1, 2, 3].map(quantity => {
     const total = config.pricing.bundles[quantity];
-    const original = config.product.unitPrice * quantity;
-    return `<article class="bundle-card ${quantity === 3 ? 'featured' : ''}">${quantity === 3 ? '<span class="bundle-ribbon">BEST VALUE</span>' : ''}<p class="bundle-label">${['THE SOLO PERSONALITY', 'THE DOUBLE TAKE', 'THE WHOLE MOOD'][quantity - 1]}</p><h3>${quantity} ${quantity === 1 ? 'MASK' : 'MASKS'}</h3><p class="bundle-price"><sup>$</sup>${total / 100}${quantity > 1 ? `<del>${money(original)}</del>` : ''}</p><p class="bundle-savings">${quantity > 1 ? `SAVE ${money(original - total)} · MIX ANY DESIGNS` : 'ONE FACE. ALL THE ATTITUDE.'}</p><a class="button ${quantity === 3 ? 'button-blue' : 'button-outline'}" href="#shop">CHOOSE YOUR${quantity === 1 ? ' FACE' : 'S'} ${icon('arrow')}</a></article>`;
+    const original = sale ? config.pricing.regularBundles[quantity] : config.product.unitPrice * quantity;
+    return `<article class="bundle-card ${quantity === 3 ? 'featured' : ''}">${quantity === 3 ? '<span class="bundle-ribbon">BEST VALUE</span>' : ''}<p class="bundle-label">${['THE SOLO PERSONALITY', 'THE DOUBLE TAKE', 'THE WHOLE MOOD'][quantity - 1]}</p><h3>${quantity} ${quantity === 1 ? 'MASK' : 'MASKS'}</h3><p class="bundle-price"><sup>$</sup>${total / 100}${sale || quantity > 1 ? `<del><span class="sr-only">Regular offer </span>${money(original)}</del>` : ''}</p><p class="bundle-savings">${sale || quantity > 1 ? `SAVE ${money(original - total)} · MIX ANY DESIGNS` : 'ONE FACE. ALL THE ATTITUDE.'}</p><a class="button ${quantity === 3 ? 'button-blue' : 'button-outline'}" href="#shop">CHOOSE YOUR${quantity === 1 ? ' FACE' : 'S'} ${icon('arrow')}</a></article>`;
   }).join('');
 
   const policies = {
     delivery: { title: 'Delivery information', copy: config.details.delivery || `Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Enter your city and full delivery address at checkout. Coverage and timing details will be added once available.` },
     returns: { title: 'Return & Exchange Policy', copy: config.details.returns || 'Masklab’s returns and exchanges policy will be added here once provided. Please contact the team on WhatsApp to confirm the applicable conditions before ordering, or for help with an item you received.' },
-    privacy: { title: 'Privacy information', copy: config.details.privacy || 'We use Umami to measure website visits, placed order values and WhatsApp checkout attempts without sending your contact or delivery details to analytics. We use Meta Pixel to share page visits and shopping actions with Meta to measure ads. Meta tracking starts automatically when this website loads. Your bag is saved in your browser, along with an order retry identifier for the current tab. Your contact and delivery details are not saved in browser storage. Place order sends those details to our order service and email provider to notify Masklab and send your confirmation. Order details are retained in those emails and provider logs. WhatsApp orders include your details in a message you send yourself. Masklab’s full business privacy statement will be added when supplied.' },
-    terms: { title: 'Ordering information', copy: config.details.terms || 'Choose your designs, review your bag, and add your contact and delivery details. Choose Order on WhatsApp to send a prepared message, or Place order to submit here and receive an email confirmation. Payment is cash on delivery. Masklab confirms availability and delivery. Orders of three or more use the same per-mask rate as the three-mask bundle, with the order total rounded to cents. A submitted order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.' }
+    privacy: { title: 'Privacy information', copy: config.details.privacy || 'We use Umami to measure website visits, placed order values and WhatsApp checkout attempts without sending your contact or delivery details to analytics. We use Meta Pixel to share page visits and shopping actions with Meta to measure ads. Meta tracking starts automatically when this website loads. Your bag and the offer reminder are saved in your browser, along with an order retry identifier for the current tab. Your contact and delivery details are not saved in browser storage. Place order sends those details to our order service and email provider to notify Masklab and send your confirmation. Order details are retained in those emails and provider logs. WhatsApp orders include your details in a message you send yourself. Masklab’s full business privacy statement will be added when supplied.' },
+    terms: { title: 'Ordering information', copy: config.details.terms || 'Choose your designs, review your bag, and add your contact and delivery details. Choose Order on WhatsApp to send a prepared message, or Place order to submit here and receive an email confirmation. Payment is cash on delivery. Masklab confirms availability and delivery. Orders of three or more use the same per-mask rate as the three-mask bundle, with savings applied automatically. A submitted order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.' }
   };
   const faqs = [
     ['What is a Masklab balaclava?', 'A streetwear balaclava with personality. Choose from 11 expressive animal prints and bold faces—one base product, eleven different designs.'],
-    ['Can I mix different designs in a bundle?', `Yes. Mix any two designs for ${money(config.pricing.bundles[2])}, or any three for ${money(config.pricing.bundles[3])}. Savings apply automatically in your bag. For three or more masks, the $49 / 3 per-mask rate applies automatically; the order total is rounded to cents.`],
+    ['Can I mix different designs in a bundle?', `Yes. Mix any two designs for ${money(config.pricing.bundles[2])}, or any three for ${money(config.pricing.bundles[3])}. Savings apply automatically in your bag. For three or more masks, the rate is ${unitRate([{id: config.designs[0].id, quantity: 3}])} per mask. ${sale ? "Black November takes 20% off our regular offers, rounded down to whole dollars. No code needed." : ""}`],
     ['How do I place an order?', 'Add your favorite faces to the bag and enter your delivery details. Choose Order on WhatsApp and tap Send, or enter your email and choose Place order to submit directly. Pay cash on delivery. Masklab confirms availability and delivery.'],
     ['What about sizing and washing?', [config.details.sizing, config.details.care || 'Care instructions will be available soon.'].filter(Boolean).join('\n\n')],
     ['Where do you deliver, and how much is delivery?', config.details.delivery || `Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Coverage and timing details will be added once available.`],

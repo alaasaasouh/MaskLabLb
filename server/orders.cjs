@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 const config = require('../js/products.js');
-const { priceCart, pricedItems, money, unitRate } = require('../js/commerce.js');
+const { priceCart, pricedItems, money, unitRate, savingsLabel } = require('../js/commerce.js');
 
 const emailPattern = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -45,7 +45,7 @@ function emailBody(order, merchant = false) {
   const lines = [merchant ? 'NEW CASH ON DELIVERY ORDER' : 'THANK YOU FOR YOUR ORDER', `Order reference: ${orderId}`, '',
     merchant ? 'Please review availability and arrange delivery with the customer.' : 'Masklab has received your order request. The team will confirm availability and delivery with you.', '',
     ...pricedItems(cart).map(item => `${config.designs.find(d => d.id === item.id).name} x ${item.quantity} — ${money(item.total)}`),
-    `Applied price per mask: ${unitRate(cart)}`, '', `Bundle savings: ${money(price.savings)}`, `Merchandise total: ${money(price.total)}`,
+    `Applied price per mask: ${unitRate(cart)}`, '', `${savingsLabel}: ${money(price.savings)}`, `Merchandise total: ${money(price.total)}`,
     `Delivery: ${money(price.delivery)}`, `Total due on delivery: ${money(price.grandTotal)}`, 'Payment: Cash on delivery (unpaid)', '',
     `Name: ${customer.name}`, `Email: ${customer.email}`, `Phone: ${customer.phone}`, `City / area: ${customer.area}`, `Delivery address: ${customer.address}`];
   if (customer.building) lines.push(`Building / apartment: ${customer.building}`);

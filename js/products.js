@@ -9,6 +9,7 @@
     // GitHub Pages uses the Vercel function; Vercel and local previews use their own origin.
     orderEndpoint: typeof location !== 'undefined' && location.hostname === 'alaasaasouh.github.io' ? 'https://masklablb.vercel.app/api/order' : '/api/order',
     pricing: { bundles: { 1: 1900, 2: 3500, 3: 4900 }, mixedDesigns: true, deliveryFee: 400, freeDeliveryAbove: 6500 },
+    promotion: { active: true, id: 'black-november-2026', name: 'Black November', percentOff: 20 },
     // Add only confirmed policies. null displays an honest contact-to-confirm message.
     details: {
       sizing: 'All Masklab balaclavas are one size.',
@@ -20,20 +21,31 @@
       terms: null
     },
     designs: [
-      { id: 'granpa-no-mercy', name: 'Granpa No Mercy' },
-      { id: 'the-last-don', name: 'The Last Don' },
-      { id: 'clowbreaker', name: 'Clowbreaker' },
-      { id: 'fangzilla', name: 'Fangzilla' },
+      { id: 'granpa-no-mercy', name: 'Granpa No Mercy', photoRevision: '20261109' },
+      { id: 'the-last-don', name: 'The Last Don', photoRevision: '20261109' },
+      { id: 'clowbreaker', name: 'Clawbreaker' },
+      { id: 'fangzilla', name: 'Fangzilla', photoRevision: '20261109' },
       { id: 'bark-vader', name: 'Bark Vader', available: false },
-      { id: 'meowtrix', name: 'Meowtrix' },
-      { id: 'frost-reaper', name: 'Frost Reaper' },
-      { id: 'ginger-ninja', name: 'Ginger Ninja' },
-      { id: 'stripe-reaper', name: 'Stripe Reaper' },
-      { id: 'thug-pug', name: 'Thug Pug' },
-      { id: 'frosty-fang', name: 'Frosty Fang' },
+      { id: 'meowtrix', name: 'Meowtrix', photoRevision: '20261109' },
+      { id: 'frost-reaper', name: 'Frost Reaper', photoRevision: '20261109' },
+      { id: 'ginger-ninja', name: 'Ginger Ninja', photoRevision: '20261109' },
+      { id: 'stripe-reaper', name: 'Stripe Reaper', photoRevision: '20261109' },
+      { id: 'thug-pug', name: 'Thug Pug', photoRevision: '20261109' },
+      { id: 'frosty-fang', name: 'Frosty Fang', photoRevision: '20261109' },
     ]
   };
-  store.designs = store.designs.map(d => ({ ...d, image: `assets/products/${d.id}.webp`, thumbnail: `assets/products/${d.id}-480.webp` }));
+  // Keep the regular prices for comparison; round each sale offer down to a whole dollar.
+  store.product.regularPrice = store.product.unitPrice;
+  store.pricing.regularBundles = { ...store.pricing.bundles };
+  if (store.promotion.active) {
+    const salePrice = cents => Math.floor(cents * (100 - store.promotion.percentOff) / 10000) * 100;
+    store.product.unitPrice = salePrice(store.product.regularPrice);
+    store.pricing.bundles = Object.fromEntries(Object.entries(store.pricing.regularBundles).map(([quantity, cents]) => [quantity, salePrice(cents)]));
+  }
+  store.designs = store.designs.map(d => {
+    const revision = d.photoRevision ? `?v=${d.photoRevision}` : "";
+    return { ...d, image: `assets/products/${d.id}.webp${revision}`, thumbnail: `assets/products/${d.id}-480.webp${revision}` };
+  });
   root.MASKLAB = store;
   if (typeof module !== 'undefined') module.exports = store;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,14 +12,15 @@
   <meta property="og:image" content="assets/campaign/fabric.jpeg">
   <link rel="icon" type="image/png" href="assets/brand/logo.png">
   <link rel="preload" href="assets/fonts/knewave.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261104-auto">
-  <script defer src="js/products.js?v=20261103-availability"></script>
-  <script defer src="js/commerce.js?v=20261103-availability"></script>
+  <link rel="stylesheet" href="style.css?v=20261109-popup-v2">
+  <script defer src="js/products.js?v=20261109-product-photos"></script>
+  <script defer src="js/commerce.js?v=20261109-black-november"></script>
   <script defer src="js/analytics.js?v=20261103-revenue"></script>
   <script defer src="js/meta-config.js?v=20261104-meta-navigation"></script>
   <script defer src="js/meta-pixel.js?v=20261104-auto"></script>
   <script defer src="js/meta-start.js?v=20261104-auto"></script>
-  <script defer src="js/main.js?v=20261104-auto"></script>
+  <script defer src="js/promotion.js?v=20261109-entry-v3"></script>
+  <script defer src="js/main.js?v=20261109-entry-v3"></script>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="28388b77-4acf-432e-a7c8-64df7734cca9"></script>
 </head>
 <body>
@@ -41,7 +42,7 @@
     <symbol id="i-feather" viewBox="0 0 32 32"><path d="M6 26 24 8M9 23C-2 12 15 2 29 3c0 14-10 28-20 20Zm6-7v-6m5 1V6M15 17h7M9 23H4"/></symbol>
     <symbol id="i-shield" viewBox="0 0 32 32"><path d="m16 3 11 4v10c0 6-11 12-11 12S5 23 5 17V7l11-4Z"/><path d="m11 16 4 4 7-8"/></symbol>
   </svg>
-  <div class="announcement"><span class="announcement-delivery">FREE DELIVERY ABOVE $65</span><a href="#bundles">2 for $35 / 3 for $49 <span aria-hidden="true">↗</span></a><span class="announcement-right">FIRST DROP. MAKE IT YOURS.</span></div>
+  <div class="announcement"><span class="announcement-delivery">FREE DELIVERY ABOVE $65</span><a href="#bundles">2 for $28 / 3 for $39 <span aria-hidden="true">↗</span></a><button class="announcement-right promotion-trigger" data-open-promotion aria-haspopup="dialog" aria-controls="promotion-dialog">BLACK NOVEMBER / 20% OFF <span aria-hidden="true">↗</span></button></div>
   <header class="header" id="header">
     <a class="brand" href="#home" aria-label="Masklab home"><img src="assets/brand/logo.png" width="633" height="394" alt="MASKLAB"></a>
     <nav class="desktop-nav" aria-label="Main navigation"><a href="#home" class="active">Home</a><a href="#shop">Shop all</a><a href="#fabric">Why Masklab</a><a href="#about">About us</a><a href="#contact">Contact</a></nav>
@@ -55,7 +56,7 @@
         <h1 id="hero-title" class="hero-enter">UNLEASH<br>YOUR<br><span>OTHER FACE.</span></h1>
         <p class="hero-description hero-enter">Masklab is a streetwear brand offering unique balaclavas featuring animal prints, funny faces, and bold designs. Made for those who dare to stand out, our styles bring personality, humor, and attitude to every look.</p>
         <div class="hero-cta hero-enter"><a class="button button-blue" href="#shop">ORDER NOW <svg><use href="#i-arrow"/></svg></a><span>CASH ON DELIVERY<br>$4 DELIVERY IN LEBANON</span></div>
-        <a class="hero-delivery hero-enter" href="#shop"><span class="delivery-stamp" aria-hidden="true"><del>$4</del><b>$0</b><small>DELIVERY</small></span><span><strong>FREE DELIVERY</strong><span class="delivery-threshold">ON ORDERS ABOVE $65</span><small>Save the $4 delivery fee. Applied automatically after bundle savings.</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="hero-delivery hero-enter" href="#shop"><span class="delivery-stamp" aria-hidden="true"><del>$4</del><b>$0</b><small>DELIVERY</small></span><span><strong>FREE DELIVERY</strong><span class="delivery-threshold">ON ORDERS ABOVE $65</span><small>Save the $4 delivery fee. Applied automatically after savings.</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="hero-bottom page-width"><span>FIND YOUR FACE. OWN YOUR VIBE.</span><span class="edition">MASKLAB / LEBANON</span></div>
     </section>
@@ -63,11 +64,11 @@
       <div><svg><use href="#i-snow"/></svg><span>SKI & SNOWBOARD</span></div><div><svg><use href="#i-ride"/></svg><span>MOTORCYCLE</span></div><div><svg><use href="#i-bike"/></svg><span>CYCLING</span></div><div><svg><use href="#i-mountain"/></svg><span>OUTDOOR</span></div><div><svg><use href="#i-pumpkin"/></svg><span>HALLOWEEN</span></div><div><svg><use href="#i-sun"/></svg><span>ALL SEASONS</span></div>
     </div></section>
     <section class="collection section-pad page-width" id="shop" aria-labelledby="shop-title">
-      <div class="section-heading reveal"><div><p class="eyebrow">01 / PICK YOUR PERSONALITY</p><h2 id="shop-title">POPULAR <span>DESIGNS.</span></h2></div><p>Another face for every mood.<br>One balaclava. Eleven ways to be you.</p></div>
-      <div class="collection-toolbar"><span class="collection-count"><span class="blue-dot"></span> ALL DESIGNS <small>11</small></span><p>Mix any 2 for <strong>$35</strong> · any 3 for <strong>$49</strong></p><label class="sort-control">Sort by <select id="sort"><option value="featured">Featured</option><option value="az">Name: A–Z</option><option value="za">Name: Z–A</option></select></label></div>
+      <div class="section-heading reveal"><div><p class="eyebrow">01 / PICK YOUR PERSONALITY</p><h2 id="shop-title" tabindex="-1">POPULAR <span>DESIGNS.</span></h2></div><p>Another face for every mood.<br>One balaclava. Eleven ways to be you.</p></div>
+      <div class="collection-toolbar"><span class="collection-count"><span class="blue-dot"></span> ALL DESIGNS <small>11</small></span><p>Mix any 2 for <strong>$28</strong> · any 3 for <strong>$39</strong></p><label class="sort-control">Sort by <select id="sort"><option value="featured">Featured</option><option value="az">Name: A–Z</option><option value="za">Name: Z–A</option></select></label></div>
       <div class="product-grid" id="product-grid"></div>
       <noscript><p class="no-script">Enable JavaScript to browse designs and build your bag, or <a href="https://wa.me/96181374508">order directly on WhatsApp</a>.</p></noscript>
-      <p class="collection-note">Your personality, your combination. Bundle savings apply automatically in your bag.</p>
+      <p class="collection-note">Your personality, your combination. Black November + bundle savings apply automatically in your bag.</p>
     </section>
     <section class="fabric" id="fabric" aria-labelledby="fabric-title">
       <div class="fabric-visual"><img src="assets/campaign/mid.jpeg" alt="Four motorcyclists wearing animal-print balaclavas on a coastal mountain road at sunset" width="1536" height="1024" loading="lazy"><span class="image-caption">IT'S WHAT'S UNDERNEATH THAT COUNTS.</span></div>
@@ -78,7 +79,7 @@
     </section>
     <section class="bundles section-pad page-width" id="bundles" aria-labelledby="bundle-title">
       <div class="section-heading reveal"><div><p class="eyebrow">03 / BETTER WITH YOUR CREW</p><h2 id="bundle-title">MORE MASKS.<br><span>MORE PERSONALITIES.</span></h2></div><p>One for you. One for your other you.<br>Mix any designs and make it your own.</p></div>
-      <div class="bundle-grid" id="bundle-grid"></div><p class="bundle-note">Mix and match all 11 designs. Buy three or more at the same $49 / 3 per-mask rate (about $16.33 each). Order totals are rounded to cents. $4 delivery, added at checkout. Free delivery on orders above $65.</p>
+      <div class="bundle-grid" id="bundle-grid"></div><p class="bundle-note">Mix and match all 11 designs. Three or more masks are $13 each. Black November prices are 20% off our regular offers, rounded down to whole dollars. $4 delivery, added at checkout. Free delivery on orders above $65 after savings.</p>
     </section>
     <section class="attitude" aria-label="Find your own adventure"><div class="attitude-art" aria-hidden="true"><img src="assets/campaign/fabric.jpeg" alt="" width="1536" height="1024" loading="lazy"></div><div class="attitude-content reveal"><p class="eyebrow">SAME YOU. A WHOLE NEW ENERGY.</p><h2>ANY PLACE.<br>ANY VIBE.<br><span>YOUR FACE.</span></h2><a class="button button-white" href="#shop">OWN YOUR VIBE <svg><use href="#i-arrow"/></svg></a></div><span class="vertical-label">UNLEASH YOUR OTHER FACE / MASKLAB</span></section>
     <section class="about section-pad page-width" id="about" aria-labelledby="about-title"><div class="about-title reveal"><p class="eyebrow">04 / BEHIND THE MASK</p><h2 id="about-title">LIFE'S TOO<br>SHORT FOR<br><span>BORING.</span></h2><span class="origin-stamp">BASED IN LEBANON<br>MADE FOR PERSONALITY ↗</span></div><div class="about-copy reveal"><h3>Different faces.<br>Different personalities.<br>One Masklab.</h3><p>Welcome to Masklab, where ordinary balaclavas get a serious personality upgrade.</p><p>Masklab is bringing a fresh twist to the market, turning a simple accessory into something bold, playful, and impossible to ignore.</p><p>From wild animal faces to hilarious expressions, our balaclavas are designed for people who love standing out, having fun, and showing off their personality.</p><p>Whether you're hitting the slopes, heading outdoors, or just looking to make people laugh, we've got a face for every mood.</p><p>At Masklab, we believe life is too short for boring masks.</p><p class="about-signoff">Pick your face. Switch your personality. Stay original.</p><p class="small">MASKLAB — Unleash Your Other Face.</p></div></section>
@@ -88,6 +89,31 @@
   <footer class="footer"><div class="page-width footer-grid"><div class="footer-brand"><a href="#home"><img src="assets/brand/logo.png" alt="MASKLAB" width="633" height="394" loading="lazy"></a><p>Different faces. Different personalities.<br>One Masklab.</p></div><div><h3>EXPLORE</h3><a href="#shop">Shop all designs</a><a href="#bundles">Bundle offers</a><a href="#fabric">Why Masklab</a><a href="#about">Our story</a></div><div><h3>HERE TO HELP</h3><a href="#faq">FAQs</a><button data-policy="delivery">Delivery information</button><button data-policy="returns">Returns & exchanges</button><button data-policy="privacy">Privacy information</button><button data-policy="terms">Ordering information</button></div><div><h3>LET'S TALK</h3><a data-contact href="https://wa.me/96181374508" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><a data-instagram href="https://www.instagram.com/masklab.lb/" target="_blank" rel="noopener noreferrer">Instagram / @masklab.lb ↗</a><a href="tel:+96181374508">+961 81 374 508</a><span class="footer-location">LEBANON</span></div></div><div class="page-width footer-bottom"><span>© <span id="year">2026</span> MASKLAB. All rights reserved.</span><span>UNLEASH YOUR OTHER FACE.</span><a class="footer-credit" href="https://www.asonyxmedia.com/" target="_blank" rel="noopener noreferrer">Designed and developed by Asonyx Media</a></div></footer>
   <a class="floating-chat" data-contact href="https://wa.me/96181374508" target="_blank" rel="noopener noreferrer" aria-label="Chat with Masklab on WhatsApp"><svg><use href="#i-chat"/></svg></a>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="promotion-peek" data-open-promotion aria-haspopup="dialog" aria-controls="promotion-dialog" hidden><span class="promotion-peek-percent">20<small>%</small></span><span>BLACK NOVEMBER<small>See the offers <svg aria-hidden="true"><use href="#i-arrow"/></svg></small></span></button>
+  <dialog class="promotion-dialog" id="promotion-dialog" aria-labelledby="promotion-title" aria-describedby="promotion-description">
+    <button class="icon-button promotion-close" data-close aria-label="Close Black November offer" autofocus><svg><use href="#i-close"/></svg></button>
+    <div class="promotion-layout">
+      <div class="promotion-art" aria-hidden="true">
+        <span class="promotion-art-label">MASKLAB / BLACK NOVEMBER</span>
+        <span class="promotion-percent">20<small>%<b>OFF</b></small></span>
+        <div class="promotion-photo promotion-photo-back"><img src="assets/products/meowtrix-480.webp?v=20261109" alt="" width="480" height="640"><span>MEOWTRIX / CAT ENERGY.</span></div>
+        <div class="promotion-photo promotion-photo-front"><img src="assets/products/stripe-reaper-480.webp?v=20261109" alt="" width="480" height="640"><span>STRIPE REAPER / STAY WILD.</span></div>
+        <span class="promotion-art-footer">YOUR OTHER FACE. NOW FOR LESS.</span>
+        <span class="promotion-art-mark">ML.</span>
+      </div>
+      <div class="promotion-content">
+        <p class="promotion-kicker"><span class="blue-dot"></span> BLACK NOVEMBER <span class="promotion-mobile-off">20% OFF</span></p>
+        <h2 id="promotion-title">PICK A FACE.<br><span>PAY LESS.</span></h2>
+        <p id="promotion-description">Your other face. Now for less.</p>
+        <p class="promotion-lineup">ONE FOR YOU. A FEW FOR THE CREW.</p>
+        <div class="promotion-prices" id="promotion-prices" aria-label="Black November offers"></div>
+        <a class="button button-blue promotion-shop" href="#shop" data-promotion-shop>SHOP NOW <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <button class="promotion-browse" type="button" data-close>Keep browsing</button>
+        <p class="promotion-fine">Discount already applied. Just pick your favorite.</p>
+        <p class="promotion-terms">20% off regular offers, rounded down.<br>$4 delivery. Free on orders above $65.</p>
+      </div>
+    </div>
+  </dialog>
   <dialog class="mobile-menu" id="mobile-menu" aria-labelledby="menu-title"><div class="dialog-top"><h2 id="menu-title">EXPLORE MASKLAB</h2><button class="icon-button" data-close aria-label="Close navigation"><svg><use href="#i-close"/></svg></button></div><nav aria-label="Mobile navigation"><a href="#home">Home <span>01</span></a><a href="#shop">Shop all <span>02</span></a><a href="#fabric">Why Masklab <span>03</span></a><a href="#about">Our story <span>04</span></a><a href="#contact">Contact <span>05</span></a></nav><p>FIND YOUR FACE. OWN YOUR VIBE.</p></dialog>
   <dialog class="quick-view" id="quick-view" aria-labelledby="quick-title"><button class="icon-button modal-close" data-close aria-label="Close product details"><svg><use href="#i-close"/></svg></button><div id="quick-content"></div></dialog>
   <dialog class="cart-drawer" id="cart-drawer" aria-labelledby="cart-title"><div class="dialog-top"><div><p class="eyebrow">YOUR PERSONALITY LINEUP</p><h2 id="cart-title">YOUR BAG <span id="drawer-count">(0)</span></h2></div><button class="icon-button" data-close aria-label="Close shopping bag"><svg><use href="#i-close"/></svg></button></div><div id="cart-body"></div><div id="cart-summary"></div></dialog>

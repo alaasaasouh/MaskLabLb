@@ -18,6 +18,7 @@ Then visit http://127.0.0.1:4173. Stop the server with Ctrl+C.
 - `style.css` — responsive layouts, fonts, colors and animations.
 - `js/products.js` — the base product, 11 designs, prices, contact details and pending merchant information.
 - `js/commerce.js` — cart sanitization, integer-cent pricing and WhatsApp message generation.
+- `js/promotion.js` — entry popup, 30-minute return interval and shopping suppression.
 - `js/main.js` — catalog, quick view, shopping bag, checkout and navigation.
 - `assets/` — supplied brand/campaign imagery, optimized products and locally served licensed fonts.
 - `tests/` — commerce checks, browser QA and results; do not upload this folder to public hosting.
@@ -31,20 +32,24 @@ Edit `js/products.js`:
 - Change `whatsapp` using international digits only, without `+` or spaces.
 - Change `instagram` to the exact full Instagram URL.
 - Edit `designs[].name` for display names. Keep `id` stable to preserve saved carts. Set `available: false` to show a design as currently unavailable, disable ordering, remove it from saved bags and reject it in direct orders. Bark Vader is currently unavailable.
-- Replace each design’s `.webp` and `-480.webp` files in `assets/products/`, retaining the full shape and proportions. Original JPEGs are archived locally in `.local/source-assets/products/` and are not part of the repository.
-- Prices are integer US cents: `1900` means $19.00. Set `product.unitPrice` and `pricing.bundles` together.
-- Delivery is $4 (`pricing.deliveryFee: 400`), waived when the merchandise total after bundle savings is above $65 (`pricing.freeDeliveryAbove: 6500`). It is included in cart, checkout, and WhatsApp order totals.
-- The confirmed offers are 1/$19, 2/$35, 3/$49, including mixed designs.
-- Orders of three or more use the exact $49 / 3 per-mask rate ($16.333333...), rounding the final merchandise total to cents. Four masks cost $65.33; five cost $81.67; six cost $98.00.
+- Replace each design’s `.webp` and `-480.webp` files in `assets/products/`, retaining the full shape and proportions. Original JPEGs are archived locally in `.local/source-assets/products/` and are not part of the repository. Nine supplied product photos were updated on 9 November 2026; their originals and the previous optimized files remain archived locally. Update the design's `photoRevision` when replacing photos so browsers refresh both image sizes; keep any matching popup photo revision in sync.
+- Prices are integer US cents. Keep the regular inputs in `product.unitPrice` and `pricing.bundles` together: `1900`, `3500`, `4900` for one, two and three masks. At startup these are retained as `product.regularPrice` and `pricing.regularBundles` for comparisons.
+- Delivery is $4 (`pricing.deliveryFee: 400`), waived when merchandise after all savings is above $65 (`pricing.freeDeliveryAbove: 6500`). Exactly $65 still pays delivery. Cart, checkout, emails and WhatsApp totals include the delivery fee.
+- Black November is enabled by `promotion.active: true`, with `promotion.percentOff: 20`. The regular offers are discounted by 20% and rounded down to whole dollars: **1/$15, 2/$28, 3/$39**, including mixed designs. Set `promotion.active: false` to restore $19/$35/$49 and hide the campaign popup and copy.
+- During Black November, three or more masks cost $13 each. Four cost $52 + $4 delivery; five cost $65 + $4 delivery; six cost $78 with free delivery. Current sale amounts display without decimals. The original $19 per-mask subtotal remains the basis for combined promotion and bundle savings.
 - Add approved text to `details.sizing`, `care`, `delivery`, `payment`, `returns`, `privacy`, and `terms`. Leave missing values `null` to retain contact-to-confirm information.
 
-The announcement, collection toolbar, product prices, bundles, savings, cart and WhatsApp messages all use this configuration.
+The announcement, popup, collection toolbar, product prices, bundles, savings, cart, emails and WhatsApp messages use this configuration. The popup opens as soon as an eligible page is ready, including visits with a saved bag. A hidden tab waits until visible. An existing dialog or focused editable field delays the offer until that interaction finishes.
+
+X, Keep browsing, Escape and clicking the backdrop close the popup. It never automatically reopens on that loaded page. A 30-minute browser interval, refreshed when the offer closes, prevents it from reopening on quick reloads or another tab; a later page visit can show it again once that interval expires. Product, bag and checkout interactions suppress any pending automatic appearance. Both the announcement and the corner offer button reopen it on request. No campaign expiry was supplied; disable `promotion.active` when the offer ends.
+
+Campaign state uses `masklab-promotion-${promotion.id}-entry-v2` for last-shown timestamps in localStorage and sessionStorage. A session key ending in `-suppressed` holds the shopping-suppression timestamp. Valid records expire after 30 minutes for a later load; the previous delayed-popup records are ignored. Invalid or blocked storage does not prevent shopping; in-memory state still prevents repeated automatic opening on the current page.
 
 ## Checkout and privacy
 
 Checkout offers Order on WhatsApp or Place order. WhatsApp opens a prepared message and retains the bag. Place order submits to the Vercel function, which recalculates prices and requests separate customer and merchant emails through Brevo. Payment is cash on delivery. The bag clears only after the service accepts the email batch. Availability and delivery still need merchant confirmation.
 
-Only design IDs and quantities are stored in localStorage. A random retry identifier and timestamp are saved in sessionStorage. Customer details stay in page memory until submission, then go to the order service and Brevo for direct orders, or into the prepared WhatsApp URL. The browser does not store those details. Emails and provider logs retain order details; there is no separate order database or inventory system. Fonts are served locally.
+The bag's design IDs and quantities, campaign last-shown timestamp and analytics deduplication markers are saved in localStorage. A random retry identifier, timestamp and campaign-seen/suppression markers are saved in sessionStorage. Customer details stay in page memory until submission, then go to the order service and Brevo for direct orders, or into the prepared WhatsApp URL. The browser does not store those details. Emails and provider logs retain order details; there is no separate order database or inventory system. Fonts are served locally.
 
 ## Umami order-value tracking
 
@@ -52,7 +57,7 @@ The existing Cloud tracker in `index.html` uses website ID `28388b77-4acf-432e-a
 
 `js/analytics.js` exposes two narrow functions used by the existing checkout in `js/main.js`:
 
-- After a validated successful `/api/order` response, `order-completed` sends `{ revenue: result.grandTotal / 100, currency: 'USD' }`. The amount comes from the server's integer-cent total, including delivery and bundle savings. The two Brevo email versions represent one order and generate one event. This is placed cash-on-delivery order value, not money collected, guaranteed email delivery, fulfilled sales or profit. Cancellations and refunds do not automatically adjust analytics.
+- After a validated successful `/api/order` response, `order-completed` sends `{ revenue: result.grandTotal / 100, currency: 'USD' }`. The amount comes from the server's integer-cent total, including delivery and all applied savings. The two Brevo email versions represent one order and generate one event. This is placed cash-on-delivery order value, not money collected, guaranteed email delivery, fulfilled sales or profit. Cancellations and refunds do not automatically adjust analytics.
 - After validated WhatsApp checkout opens the prepared message, `whatsapp-checkout` sends `{ cart_value: priceCart(cart).grandTotal / 100, currency: 'USD' }`. It never includes `revenue`, does not count as a purchase, and does not imply the message was sent. Repeated validated attempts may produce repeated attempt events. General contact links and the fallback message link do not generate additional checkout events.
 
 Only these numeric amounts and currency are supplied as custom event data. No customer details, credentials, WhatsApp URLs, order IDs or custom customer identity are sent. Umami still collects its standard page/session metadata. The checkout never puts contact details in the page URL.
@@ -73,9 +78,9 @@ Umami's [Revenue documentation](https://docs.umami.is/docs/revenue) requires the
 
 Umami's anonymous session identification can group or split actual people. See [metric definitions](https://docs.umami.is/docs/metric-definitions). We do not send an email, phone number or other identity to improve that estimate. These five metrics are calculated by Umami, not stored as custom counters on this website.
 
-Run `node tests/analytics.test.cjs` and `node tests/browser-qa.cjs` for safe verification. The first checks a $50 event, separate orders, retries/reloads, tracker delays/failures and blocked storage. Browser QA mocks Umami and Brevo, blocks the real analytics script, and checks failed checkout, double clicks, the server's $81.67 total, separate WhatsApp events and two email recipients. It sends no real orders, emails or analytics. Current store prices remain unchanged; $50 is a mock test value.
+Run `node tests/analytics.test.cjs` and `node tests/browser-qa.cjs` for safe verification. The first checks a $50 event, separate orders, retries/reloads, tracker delays/failures and blocked storage. Browser QA mocks Umami and Brevo, blocks the real analytics script, and checks failed checkout, double clicks, the server's $69 total, separate WhatsApp events and two email recipients. It sends no real orders, emails or analytics. $50 is a mock test value; QA does not change store pricing.
 
-To verify the real dashboard after deployment, coordinate one clearly marked test with the owner: use your own details and email, add one available $19 mask, enter `TEST ORDER - DO NOT FULFILL` in the note, and click Place order once. The current total is $23 including delivery. This intentionally sends real confirmation emails and records $23 of test order value, but no online payment is taken. Ask the owner to cancel the test rather than fulfill it. In browser Network tools, check for one Umami collection request with `order-completed`, `revenue: 23` and `currency: 'USD'`. In Umami, choose this website, USD and a narrow current time range, then refresh the Revenue insight: Orders should increase by one and Total by $23; AOV and ARPU depend on the other events/sessions in the filter. Verify both emails separately. Keep a record of the test value when reconciling reports. For a clean isolated test, use a separate Umami test website in a local/staging copy and a mocked email provider; do not change production prices or publish test credentials. Live Cloud ingestion and Vercel deployment are not verified by the local mocks.
+To verify the real dashboard after deployment, coordinate one clearly marked test with the owner: use your own details and email, add one available $15 mask, enter `TEST ORDER - DO NOT FULFILL` in the note, and click Place order once. The current total is $19 including delivery. This intentionally sends real confirmation emails and records $19 of test order value, but no online payment is taken. Ask the owner to cancel the test rather than fulfill it. In browser Network tools, check for one Umami collection request with `order-completed`, `revenue: 19` and `currency: 'USD'`. In Umami, choose this website, USD and a narrow current time range, then refresh the Revenue insight: Orders should increase by one and Total by $19; AOV and ARPU depend on the other events/sessions in the filter. Verify both emails separately. Keep a record of the test value when reconciling reports. For a clean isolated test, use a separate Umami test website in a local/staging copy and a mocked email provider; do not change production prices or publish test credentials. Live Cloud ingestion and Vercel deployment are not verified by the local mocks.
 
 ## Deployment
 
@@ -89,12 +94,14 @@ For future changes, edit and verify locally, summarize the result, and ask the o
 
 ```powershell
 node tests/commerce.test.cjs
+node tests/orders.test.cjs
+node tests/promotion.test.cjs
 node tests/browser-qa.cjs
 ```
 
 The optional browser QA script uses an existing Chromium executable (set `MASKLAB_CHROME` to its full path), starts a temporary local server, saves screenshots under `.local/qa/` and stops the processes it starts. It never sends a WhatsApp message. No npm packages are required for these tests.
 
-Browser checks cover mixed-design pricing, cart changes/removal/persistence, invalid checkout input, safe encoded message generation, automatic larger-order pricing, navigation, product switching, focus, image loading and horizontal overflow at 320, 375, 390, 768, 1024 and 1440px. See `tests/qa-result.txt` for the completed run. Real iOS Safari and WhatsApp app handoff still need testing on a device.
+Commerce and order checks cover the $15/$28/$39 offers, original-price comparisons, whole-dollar amounts, mixed-design allocation, strict delivery threshold, server-calculated totals and confirmation emails. Promotion checks use a fake clock to cover immediate entry, hidden tabs, the 30-minute return interval, manual reopening, shopping suppression, shared browser state and unavailable storage. Browser checks cover immediate popup opening, both reopening controls, Keep browsing and keyboard focus, persistent cooldown, entry with a saved bag and product/checkout suppression, shopping and checkout, safe messages, navigation, image loading and horizontal overflow at 320, 375, 390, 768, 1024 and 1440px. See `tests/qa-result.txt` for the completed run. Real iOS Safari and WhatsApp app handoff still need testing on a device.
 
 ## Design and assets
 

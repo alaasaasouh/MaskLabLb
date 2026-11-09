@@ -15,12 +15,23 @@ function invoke(handler, data, overrides = {}) {
 (async () => {
   const sample = body();
   const order = validateOrder({...sample,total:1},now);
-  assert.equal(order.price.grandTotal,5300);
+  assert.equal(order.price.grandTotal,4300);
+  assert.equal(order.price.subtotal,5700);
+  assert.equal(order.price.savings,1800);
+  for (const [quantity,total,delivery] of [[1,1500,400],[2,2800,400],[3,3900,400],[4,5200,400],[5,6500,400],[6,7800,0]]) {
+    const saleOrder = validateOrder({...sample,cart:[{id:'clowbreaker',quantity}],total:1,grandTotal:1},now);
+    assert.equal(saleOrder.price.total,total);
+    assert.equal(saleOrder.price.delivery,delivery);
+    assert.equal(saleOrder.price.grandTotal,total+delivery);
+  }
   const payload = emailPayload(order,env);
   assert.equal(payload.messageVersions.length,2);
   assert.equal(payload.messageVersions[0].to[0].email,'customer@example.com');
   assert.equal(payload.messageVersions[1].to[0].email,'owner@example.com');
-  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Total due on delivery: $53.00')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Total due on delivery: $43')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Black November + bundle savings: $18')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Applied price per mask: $13')));
+  assert.ok(payload.messageVersions.every(v=>!/\$\d+\.\d/.test(v.textContent)));
   assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Cash on delivery (unpaid)')));
   assert.ok(payload.messageVersions.every(v=>!v.htmlContent.includes('<img')));
   assert.ok(payload.messageVersions[0].htmlContent.includes('&lt;img'));
@@ -41,7 +52,7 @@ function invoke(handler, data, overrides = {}) {
     return {ok:true,status:201,json:async()=>({messageIds:['customer-id','owner-id']})};
   }});
   const first = await invoke(handler,sample);
-  assert.equal(first.status,200);assert.equal(first.body.grandTotal,5300);
+  assert.equal(first.status,200);assert.equal(first.body.grandTotal,4300);
   assert.equal(first.headers['Cache-Control'],'no-store');
   assert.equal((await invoke(handler,sample)).body.orderId,first.body.orderId);
   assert.equal(seen.size,1,'Retries produce one email batch');
