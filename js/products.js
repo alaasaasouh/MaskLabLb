@@ -9,7 +9,7 @@
     // GitHub Pages uses the Vercel function; Vercel and local previews use their own origin.
     orderEndpoint: typeof location !== 'undefined' && location.hostname === 'alaasaasouh.github.io' ? 'https://masklablb.vercel.app/api/order' : '/api/order',
     pricing: { bundles: { 1: 1900, 2: 3500, 3: 4900 }, mixedDesigns: true, deliveryFee: 400, freeDeliveryAbove: 6500 },
-    promotion: { active: true, id: 'black-november-2026', name: 'Black November', percentOff: 20 },
+    promotion: { active: true, id: 'black-november-2026', name: 'Limited-time offer', percentOff: 20 },
     // Add only confirmed policies. null displays an honest contact-to-confirm message.
     details: {
       sizing: 'All Masklab balaclavas are one size.',
@@ -23,7 +23,7 @@
     designs: [
       { id: 'granpa-no-mercy', name: 'Granpa No Mercy', photoRevision: '20261109' },
       { id: 'the-last-don', name: 'The Last Don', photoRevision: '20261109' },
-      { id: 'clowbreaker', name: 'Clawbreaker' },
+      { id: 'clowbreaker', name: 'Clawbreaker', photoRevision: '20261201' },
       { id: 'fangzilla', name: 'Fangzilla', photoRevision: '20261109' },
       { id: 'bark-vader', name: 'Bark Vader', available: false },
       { id: 'meowtrix', name: 'Meowtrix', photoRevision: '20261109' },

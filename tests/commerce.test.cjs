@@ -27,7 +27,7 @@ assert.deepEqual(sanitizeCart([{ id: 'unknown', quantity: 1 }, { id: 'meowtrix',
 assert.deepEqual(sanitizeCart([{ id:'meowtrix', quantity: 2 }, { id:'meowtrix', quantity: 200 }]), [{ id:'meowtrix', quantity:99 }]);
 const customer = {name:'Zoë & Karim',phone:'+961 76 123 456',area:'Beirut',address:'Main street #5',building:'2nd floor',notes:'Call before arrival / شكراً'};
 const message = buildMessage(mixed, customer);
-for (const value of ['Clawbreaker × 1','Meowtrix × 2','Subtotal before savings: $57','Black November + bundle savings: $18','Merchandise total: $39','Delivery fee: $4','Order total: $43',customer.name,customer.notes]) assert.ok(message.includes(value), value);
+for (const value of ['Clawbreaker × 1','Meowtrix × 2','Subtotal before savings: $57','Limited-time offer + bundle savings: $18','Merchandise total: $39','Delivery fee: $4','Order total: $43',customer.name,customer.notes]) assert.ok(message.includes(value), value);
 assert.ok(!/\$\d+\.\d/.test(message), 'Current sale messages use whole-dollar amounts');
 assert.equal(decodeURIComponent(encodeURIComponent(message)), message);
 assert.ok(buildMessage([{id:'meowtrix',quantity:4}],customer).includes('Merchandise total: $52'));

@@ -29,7 +29,7 @@ function invoke(handler, data, overrides = {}) {
   assert.equal(payload.messageVersions[0].to[0].email,'customer@example.com');
   assert.equal(payload.messageVersions[1].to[0].email,'owner@example.com');
   assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Total due on delivery: $43')));
-  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Black November + bundle savings: $18')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Limited-time offer + bundle savings: $18')));
   assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Applied price per mask: $13')));
   assert.ok(payload.messageVersions.every(v=>!/\$\d+\.\d/.test(v.textContent)));
   assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Cash on delivery (unpaid)')));

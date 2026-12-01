@@ -14,12 +14,12 @@
   const sale = config.promotion.active;
   document.body.classList.toggle('sale-active', sale);
   $$('[data-open-promotion]').forEach(button => { button.hidden = !sale; });
-  $('.collection-note').textContent = `Your personality, your combination. ${sale ? 'Black November + bundle' : 'Bundle'} savings apply automatically in your bag.`;
+  $('.collection-note').textContent = `Your personality, your combination. ${savingsLabel} apply automatically in your bag.`;
   const listedPrice = () => `${sale ? `<del><span class="sr-only">Regular price </span>${money(config.product.regularPrice)}</del>` : ''}<strong><span class="sr-only">${sale ? 'Sale price ' : 'Price '}</span>${money(config.product.unitPrice)}</strong>`;
   // Promotional copy uses the same price configuration as the cart.
   $('.announcement a').textContent = `2 for ${money(config.pricing.bundles[2])} / 3 for ${money(config.pricing.bundles[3])} ↗`;
   $('.collection-toolbar > p').textContent = `Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])}`;
-  $('.bundle-note').textContent = `Mix and match all 11 designs. Three or more masks are ${unitRate([{id: config.designs[0].id, quantity: 3}])} each. ${sale ? 'Black November prices are 20% off our regular offers, rounded down to whole dollars. ' : ''}${money(config.pricing.deliveryFee)} delivery, added at checkout. Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings.`;
+  $('.bundle-note').textContent = `Mix and match all 11 designs. Three or more masks are ${unitRate([{id: config.designs[0].id, quantity: 3}])} each. ${sale ? 'Our limited-time offer takes 20% off our regular offers, rounded down to whole dollars. ' : ''}${money(config.pricing.deliveryFee)} delivery, added at checkout. Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings.`;
   try { cart = sanitizeCart(JSON.parse(localStorage.getItem(storageKey))); } catch { /* A blocked or old storage entry must never prevent shopping. */ }
   const promotionDialog = $('#promotion-dialog');
   const promotion = window.MasklabPromotion.create({
@@ -327,7 +327,7 @@
   };
   const faqs = [
     ['What is a Masklab balaclava?', 'A streetwear balaclava with personality. Choose from 11 expressive animal prints and bold faces—one base product, eleven different designs.'],
-    ['Can I mix different designs in a bundle?', `Yes. Mix any two designs for ${money(config.pricing.bundles[2])}, or any three for ${money(config.pricing.bundles[3])}. Savings apply automatically in your bag. For three or more masks, the rate is ${unitRate([{id: config.designs[0].id, quantity: 3}])} per mask. ${sale ? "Black November takes 20% off our regular offers, rounded down to whole dollars. No code needed." : ""}`],
+    ['Can I mix different designs in a bundle?', `Yes. Mix any two designs for ${money(config.pricing.bundles[2])}, or any three for ${money(config.pricing.bundles[3])}. Savings apply automatically in your bag. For three or more masks, the rate is ${unitRate([{id: config.designs[0].id, quantity: 3}])} per mask. ${sale ? "Our limited-time offer takes 20% off our regular offers, rounded down to whole dollars. No code needed." : ""}`],
     ['How do I place an order?', 'Add your favorite faces to the bag and enter your delivery details. Choose Order on WhatsApp and tap Send, or enter your email and choose Place order to submit directly. Pay cash on delivery. Masklab confirms availability and delivery.'],
     ['What about sizing and washing?', [config.details.sizing, config.details.care || 'Care instructions will be available soon.'].filter(Boolean).join('\n\n')],
     ['Where do you deliver, and how much is delivery?', config.details.delivery || `Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Coverage and timing details will be added once available.`],

@@ -2,7 +2,7 @@
 (function (root) {
   const config = root.MASKLAB || require('./products.js');
   const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: config.product.currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(cents / 100);
-  const savingsLabel = config.promotion.active ? 'Black November + bundle savings' : 'Bundle savings';
+  const savingsLabel = config.promotion.active ? `${config.promotion.name} + bundle savings` : 'Bundle savings';
   function sanitizeCart(value) {
     if (!Array.isArray(value)) return [];
     const quantities = new Map();
@@ -17,7 +17,7 @@
     const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = quantity * config.product.regularPrice;
     const needsQuote = false;
-    // Three or more keep the three-mask offer's per-mask rate ($13 during Black November).
+    // Three or more keep the three-mask offer's per-mask rate ($13 during the promotion).
     const total = quantity >= 3 ? Math.round(quantity * config.pricing.bundles[3] / 3) : (config.pricing.bundles[quantity] ?? subtotal);
     const delivery = quantity && total <= config.pricing.freeDeliveryAbove ? config.pricing.deliveryFee : 0;
     return { quantity, subtotal, total, delivery, grandTotal: total + delivery, savings: subtotal - total, needsQuote };
