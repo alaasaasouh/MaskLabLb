@@ -45,7 +45,7 @@ f.pixel.initiateCheckout([]);
 f.pixel.initiateCheckout(cart);
 assert.deepEqual(f.events().map(c=>c[2]),['PageView','ViewContent','AddToCart','InitiateCheckout']);
 assert.equal(f.events()[2][3].value,30);
-assert.equal(f.events()[3][3].value,43,'Discounts and delivery come from commerce pricing');
+assert.equal(f.events()[3][3].value,40,'Discounts and delivery come from commerce pricing');
 const received = {ok:true,orderId:'ML-0123456789ABCDEF',grandTotal:5000,payment:'cod'};
 for (const result of [received,{...received,ok:false,orderStatus:'confirmed'},{...received,orderStatus:'pending'}]) f.pixel.purchaseConfirmed(result,cart);
 assert.equal(f.events().length,4,'Requests, failures and pending orders are not purchases');

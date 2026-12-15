@@ -17,8 +17,7 @@
     const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = quantity * config.product.regularPrice;
     const needsQuote = false;
-    // Three or more keep the three-mask offer's per-mask rate ($13 during the promotion).
-    const total = quantity >= 3 ? Math.round(quantity * config.pricing.bundles[3] / 3) : (config.pricing.bundles[quantity] ?? subtotal);
+    const total = quantity > 4 ? quantity * config.pricing.bulkUnitPrice : (config.pricing.bundles[quantity] ?? subtotal);
     const delivery = quantity && total <= config.pricing.freeDeliveryAbove ? config.pricing.deliveryFee : 0;
     return { quantity, subtotal, total, delivery, grandTotal: total + delivery, savings: subtotal - total, needsQuote };
   }
@@ -33,9 +32,8 @@
     });
   }
   function unitRate(cart) {
-    const { quantity } = priceCart(cart);
-    if (quantity >= 3 && config.pricing.bundles[3] % 3 !== 0) return '$' + (config.pricing.bundles[3] / 300).toFixed(3) + ' approx.';
-    return money(quantity >= 3 ? config.pricing.bundles[3] / 3 : quantity === 2 ? config.pricing.bundles[2] / 2 : config.product.unitPrice);
+    const { quantity, total } = priceCart(cart);
+    return money(quantity ? total / quantity : config.product.unitPrice);
   }
   function buildMessage(cart, customer) {
     const items = sanitizeCart(cart);
@@ -47,8 +45,8 @@
       lines.push(`${design.name} × ${item.quantity}`, `Applied price per mask: ${unitRate(items)} | Item total: ${money(item.total)}`, '');
     });
     lines.push('*ORDER SUMMARY*', `Total masks: ${price.quantity}`, `Subtotal before savings: ${money(price.subtotal)}`,
-      `${savingsLabel}: ${price.needsQuote ? 'To confirm (order above 3 masks)' : money(price.savings)}`,
-      `Merchandise total: ${price.needsQuote ? 'Please quote this order' : money(price.total)}`,
+      `${savingsLabel}: ${money(price.savings)}`,
+      `Merchandise total: ${money(price.total)}`,
       `Delivery fee: ${money(price.delivery)}`, `Order total: ${money(price.grandTotal)}`, '', '*CUSTOMER DETAILS*',
       `Name: ${customer.name.trim()}`, `Phone: ${customer.phone.trim()}`, `City / area: ${customer.area.trim()}`, `Delivery address: ${customer.address.trim()}`);
     if (customer.email?.trim()) lines.push(`Email: ${customer.email.trim()}`);
