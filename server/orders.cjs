@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 const config = require('../js/products.js');
-const { priceCart, pricedItems, money, unitRate, savingsLabel } = require('../js/commerce.js');
+const { validateFreeCart, priceCart, pricedItems, money, unitRate, savingsLabel } = require('../js/commerce.js');
 
 const emailPattern = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -32,20 +32,23 @@ function validateOrder(body, now = Date.now()) {
   if (!emailPattern.test(customer.email)) invalid('Enter a valid email address for your confirmation.');
   const phone = customer.phone.replace(/[\s().-]/g, '');
   if (!/^(?:(?:\+961|00961)0?[1-9]\d{6,7}|0?\d{7,8}|\+[1-9]\d{7,14})$/.test(phone)) invalid('Enter a valid phone number.');
-  const price = priceCart(cart); // Never accept totals or prices from the browser.
-  const digest = createHash('sha256').update(JSON.stringify({requestId:body.requestId, startedAt:body.startedAt, cart, customer, price})).digest('hex');
+  let freeCart;
+  try { freeCart = validateFreeCart(cart, body.freeCart === undefined ? [] : body.freeCart, true); }
+  catch (error) { invalid(error.message); }
+  const price = priceCart(cart, freeCart); // Never accept totals or free-mask allowances from the browser.
+  const digest = createHash('sha256').update(JSON.stringify({requestId:body.requestId, startedAt:body.startedAt, cart, freeCart, customer, price})).digest('hex');
   // Bind the provider's UUID key to the exact order, including server prices.
   const key = `${digest.slice(0,8)}-${digest.slice(8,12)}-4${digest.slice(13,16)}-8${digest.slice(17,20)}-${digest.slice(20,32)}`;
-  return { cart, customer, price, key, orderId: `ML-${digest.slice(0,16).toUpperCase()}` };
+  return { cart, freeCart, customer, price, key, orderId: `ML-${digest.slice(0,16).toUpperCase()}` };
 }
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function emailBody(order, merchant = false) {
-  const { customer, price, orderId, cart } = order;
+  const { customer, price, orderId, cart, freeCart } = order;
   const lines = [merchant ? 'NEW CASH ON DELIVERY ORDER' : 'THANK YOU FOR YOUR ORDER', `Order reference: ${orderId}`, '',
     merchant ? 'Please review availability and arrange delivery with the customer.' : 'Masklab has received your order request. The team will confirm availability and delivery with you.', '',
-    ...pricedItems(cart).map(item => `${config.designs.find(d => d.id === item.id).name} x ${item.quantity} — ${money(item.total)}`),
-    `Applied price per mask: ${unitRate(cart)}`, '', `${savingsLabel}: ${money(price.savings)}`, `Merchandise total: ${money(price.total)}`,
+    ...pricedItems(cart, freeCart).map(item => `${config.designs.find(d => d.id === item.id).name} x ${item.quantity} — ${item.free ? "FREE" : money(item.total)}`),
+    `Price per paid mask: ${unitRate(cart)}`, `Paid masks: ${price.paidQuantity}`, `Free masks: ${price.freeQuantity}`, '', `${savingsLabel}: ${money(price.savings)}`, `Merchandise total: ${money(price.total)}`,
     `Delivery: ${money(price.delivery)}`, `Total due on delivery: ${money(price.grandTotal)}`, 'Payment: Cash on delivery (unpaid)', '',
     `Name: ${customer.name}`, `Email: ${customer.email}`, `Phone: ${customer.phone}`, `City / area: ${customer.area}`, `Delivery address: ${customer.address}`];
   if (customer.building) lines.push(`Building / apartment: ${customer.building}`);

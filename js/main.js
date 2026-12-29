@@ -1,26 +1,27 @@
 (() => {
   'use strict';
   const config = window.MASKLAB;
-  const { pricedItems, unitRate, money, savingsLabel, sanitizeCart, priceCart, buildMessage } = window.MasklabCommerce;
+  const { freeAllowance, validateFreeCart, pricedItems, unitRate, money, savingsLabel, sanitizeCart, priceCart, buildMessage } = window.MasklabCommerce;
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
   const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
-  const storageKey = 'masklab-cart-v1';
+  const storageKey = 'masklab-paid-cart-v2';
+  let freeCart = [];
   let cart = [];
   let quickId = config.designs[0].id;
   let quickQuantity = 1;
   let toastTimer;
   const dialogTriggers = new WeakMap();
   const sale = config.promotion.active;
-  const offerQuantities = [1, 2, 3, 4];
+  const offerCopy = 'Buy 2, get 1 free / Buy 3, get 2 free';
   document.body.classList.toggle('sale-active', sale);
   $$('[data-open-promotion]').forEach(button => { button.hidden = !sale; });
-  $('.collection-note').textContent = `Your personality, your combination. ${savingsLabel} apply automatically in your bag.`;
-  const listedPrice = () => `${sale ? `<del><span class="sr-only">Regular price </span>${money(config.product.regularPrice)}</del>` : ''}<strong><span class="sr-only">${sale ? 'Sale price ' : 'Price '}</span>${money(config.product.unitPrice)}</strong>`;
+  $('.collection-note').textContent = `Your personality, your combination. Buy your favorites and choose your free designs at checkout.`;
+  const listedPrice = () => `${config.product.regularPrice > config.product.unitPrice ? `<del><span class="sr-only">Regular price </span>${money(config.product.regularPrice)}</del>` : ''}<strong><span class="sr-only">${config.product.regularPrice > config.product.unitPrice ? 'Sale price ' : 'Price '}</span>${money(config.product.unitPrice)}</strong>`;
   // Promotional copy uses the same price configuration as the cart.
-  $('.announcement a').textContent = `2 for ${money(config.pricing.bundles[2])} / 3 for ${money(config.pricing.bundles[3])} / 4 for ${money(config.pricing.bundles[4])} ↗`;
-  $('.collection-toolbar > p').textContent = `Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])} · any 4 for ${money(config.pricing.bundles[4])}`;
-  $('.bundle-note').textContent = `Mix and match all 11 designs. Get 1 mask for ${money(config.pricing.bundles[1])}, 2 for ${money(config.pricing.bundles[2])}, 3 for ${money(config.pricing.bundles[3])}, or 4 for ${money(config.pricing.bundles[4])}. Savings apply automatically. ${money(config.pricing.deliveryFee)} delivery, added at checkout. Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings.`;
+  $('.announcement a').textContent = 'BUY 2 GET 1 FREE / BUY 3 GET 2 FREE';
+  $('.collection-toolbar > p').textContent = offerCopy;
+  $('.bundle-note').textContent = `One mask is ${money(config.product.unitPrice)}. ${offerCopy}. Add the masks you want to buy, then choose your free designs at checkout. Mix any available designs.`;
   try { cart = sanitizeCart(JSON.parse(localStorage.getItem(storageKey))); } catch { /* A blocked or old storage entry must never prevent shopping. */ }
   const promotionDialog = $('#promotion-dialog');
   const promotion = window.MasklabPromotion.create({
@@ -36,10 +37,10 @@
   });
   promotionDialog.addEventListener('close', () => promotion.dismiss());
   if (sale) {
-    $('.promotion-percent').innerHTML = `4<small>FOR<b>${money(config.pricing.bundles[4])}</b></small>`;
-    $('.promotion-peek-percent').innerHTML = `4<small>/${money(config.pricing.bundles[4])}</small>`;
-    $('.promotion-mobile-off').textContent = `4 FOR ${money(config.pricing.bundles[4])}`;
-    $('#promotion-prices').innerHTML = offerQuantities.map(quantity => `<div><span>${quantity} ${quantity === 1 ? 'MASK' : 'MASKS'}</span><del><span class="sr-only">Bought separately at regular price </span>${money(config.pricing.regularBundles[quantity])}</del><strong><span class="sr-only">Sale price </span>${money(config.pricing.bundles[quantity])}</strong></div>`).join('');
+    $('.promotion-percent').innerHTML = '2<small>MASKS<b>FREE</b></small>';
+    $('.promotion-peek-percent').innerHTML = '3<small>+2 FREE</small>';
+    $('.promotion-mobile-off').textContent = 'BUY 3 + 2 FREE';
+    $('#promotion-prices').innerHTML = `<div><span>ONE MASK</span><strong>${money(config.product.unitPrice)}</strong><small>each</small></div><div><span>BUY 2 MASKS</span><strong>+1 FREE</strong><small>Choose at checkout</small></div><div><span>BUY 3 MASKS</span><strong>+2 FREE</strong><small>Choose at checkout</small></div>`;
     $$('[data-open-promotion]').forEach(button => button.addEventListener('click', event => promotion.open(event.currentTarget)));
     $('[data-promotion-shop]').addEventListener('click', () => {
       dialogTriggers.set(promotionDialog, $('#shop-title'));
@@ -110,7 +111,7 @@
 
   function renderQuickView() {
     const design = config.designs.find(d => d.id === quickId);
-    $('#quick-content').innerHTML = `<div class="quick-layout"><div class="quick-image"><img src="${design.image}" width="1068" height="1472" alt="${design.name} balaclava"></div><div class="quick-info"><p class="eyebrow">YOUR NEXT PERSONALITY</p><h2 id="quick-title">${design.name}</h2><p class="quick-price">${listedPrice()}</p><p class="quick-subtitle">One MASKLAB balaclava. A whole new attitude. Goggles and other accessories are not included.</p><label class="design-label">CHOOSE YOUR DESIGN<select class="design-select" id="quick-design">${config.designs.map(d => `<option value="${d.id}" ${d.id === quickId ? 'selected' : ''}>${d.name}${d.available === false ? " - Currently unavailable" : ""}</option>`).join('')}</select></label><p class="quick-bundle">Mix any 2 for ${money(config.pricing.bundles[2])} · any 3 for ${money(config.pricing.bundles[3])} · any 4 for ${money(config.pricing.bundles[4])}</p><div class="quick-buy"><div class="quantity-control"><button data-quick-delta="-1" aria-label="Decrease quantity" ${quickQuantity === 1 ? 'disabled' : ''}>−</button><output id="quick-quantity" aria-live="polite">${quickQuantity}</output><button data-quick-delta="1" aria-label="Increase quantity" ${quickQuantity === 99 ? 'disabled' : ''}>+</button></div><button class="button button-blue" id="quick-add" ${design.available === false ? "disabled" : ""}>${design.available === false ? "CURRENTLY UNAVAILABLE" : "ORDER"} ${icon('bag')}</button></div><details><summary>Sizing & care</summary><p id="quick-care"></p></details><details><summary>Delivery & ordering</summary><p>${config.directOrdersEnabled ? 'Order on WhatsApp or place your order here with cash on delivery.' : 'Order through WhatsApp and pay cash on delivery. Tap Send in WhatsApp to send your order request.'} Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Availability and delivery are confirmed by Masklab.</p></details></div></div>`;
+    $('#quick-content').innerHTML = `<div class="quick-layout"><div class="quick-image"><img src="${design.image}" width="1068" height="1472" alt="${design.name} balaclava"></div><div class="quick-info"><p class="eyebrow">YOUR NEXT PERSONALITY</p><h2 id="quick-title">${design.name}</h2><p class="quick-price">${listedPrice()}</p><p class="quick-subtitle">One MASKLAB balaclava. A whole new attitude. Goggles and other accessories are not included.</p><label class="design-label">CHOOSE YOUR DESIGN<select class="design-select" id="quick-design">${config.designs.map(d => `<option value="${d.id}" ${d.id === quickId ? 'selected' : ''}>${d.name}${d.available === false ? " - Currently unavailable" : ""}</option>`).join('')}</select></label><p class="quick-bundle">${offerCopy}. Choose your free designs at checkout.</p><div class="quick-buy"><div class="quantity-control"><button data-quick-delta="-1" aria-label="Decrease quantity" ${quickQuantity === 1 ? 'disabled' : ''}>−</button><output id="quick-quantity" aria-live="polite">${quickQuantity}</output><button data-quick-delta="1" aria-label="Increase quantity" ${quickQuantity === 99 ? 'disabled' : ''}>+</button></div><button class="button button-blue" id="quick-add" ${design.available === false ? "disabled" : ""}>${design.available === false ? "CURRENTLY UNAVAILABLE" : "ORDER"} ${icon('bag')}</button></div><details><summary>Sizing & care</summary><p id="quick-care"></p></details><details><summary>Delivery & ordering</summary><p>${config.directOrdersEnabled ? 'Order on WhatsApp or place your order here with cash on delivery.' : 'Order through WhatsApp and pay cash on delivery. Tap Send in WhatsApp to send your order request.'} Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Availability and delivery are confirmed by Masklab.</p></details></div></div>`;
     $('#quick-care').textContent = [config.details.sizing || 'Sizing information will be available soon.', config.details.care || 'Care instructions will be available soon.'].join('\n\n');
   }
   $('#quick-content').addEventListener('change', event => {
@@ -133,6 +134,7 @@
 
   function persistCart() {
     cart = sanitizeCart(cart);
+    freeCart = [];
     try { localStorage.setItem(storageKey, JSON.stringify(cart)); } catch { notify('Your bag works, but this browser cannot save it after closing.'); }
     renderCart();
     $('#whatsapp-fallback').hidden = true;
@@ -159,7 +161,7 @@
     const deliveryNote = freeDelivery
       ? `Free delivery unlocked! Your merchandise total is above ${money(config.pricing.freeDeliveryAbove)}.`
       : `Free delivery on orders above ${money(config.pricing.freeDeliveryAbove)} after savings. Applied automatically.`;
-    return `${price.quantity >= 4 ? `<p class="bundle-progress">Your ${price.quantity} masks are ${money(config.pricing.bulkUnitPrice)} each. The rate is applied to every mask in your bag.</p>` : ''}<div class="summary-row"><span>Subtotal (${price.quantity} ${price.quantity === 1 ? 'mask' : 'masks'})</span><span>${money(price.subtotal)}</span></div><div class="summary-row savings"><span>${savingsLabel}</span><span>&minus;${money(price.savings)}</span></div><div class="summary-row"><span>Merchandise total</span><span>${money(price.total)}</span></div><div class="summary-row${freeDelivery ? ' delivery-free' : ''}"><span>Delivery</span>${deliveryMarkup}</div><p class="delivery-offer${freeDelivery ? ' unlocked' : ''}">${deliveryNote}</p><div class="summary-row total"><span>Order total</span><span>${money(price.grandTotal)}</span></div>`;
+    return `<div class="summary-row"><span>Paid masks (${price.paidQuantity} ${price.paidQuantity === 1 ? 'mask' : 'masks'})</span><span>${money(price.total)}</span></div><div class="summary-row savings"><span>Free masks (${price.freeQuantity} selected)</span><span>FREE</span></div><div class="summary-row"><span>Merchandise total</span><span>${money(price.total)}</span></div><div class="summary-row${freeDelivery ? ' delivery-free' : ''}"><span>Delivery</span>${deliveryMarkup}</div><p class="delivery-offer${freeDelivery ? ' unlocked' : ''}">${deliveryNote}</p><div class="summary-row total"><span>Order total</span><span>${money(price.grandTotal)}</span></div>`;
   }
   function renderCart() {
     const price = priceCart(cart);
@@ -174,10 +176,11 @@
     $('#cart-summary').hidden = false;
     $('#cart-body').innerHTML = pricedItems(cart).map(item => {
       const design = config.designs.find(d => d.id === item.id);
-      return `<article class="cart-item" data-cart-id="${item.id}"><img src="${design.thumbnail}" alt="${design.name}" width="78" height="107"><div><div class="cart-item-top"><h3>${design.name}</h3><button class="remove-item" data-remove="${item.id}" aria-label="Remove ${design.name}">Remove</button></div><p class="cart-item-price">${unitRate(cart)} / mask</p><div class="cart-item-bottom"><div class="quantity-control"><button data-delta="-1" data-id="${item.id}" aria-label="Decrease ${design.name} quantity">−</button><output aria-label="${design.name} quantity">${item.quantity}</output><button data-delta="1" data-id="${item.id}" aria-label="Increase ${design.name} quantity" ${item.quantity === 99 ? 'disabled' : ''}>+</button></div><div><span class="line-price">${money(item.total)}</span><span class="line-label">${price.quantity > 1 ? "bundle price applied" : "item total"}</span></div></div></div></article>`;
+      return `<article class="cart-item" data-cart-id="${item.id}"><img src="${design.thumbnail}" alt="${design.name}" width="78" height="107"><div><div class="cart-item-top"><h3>${design.name}</h3><button class="remove-item" data-remove="${item.id}" aria-label="Remove ${design.name}">Remove</button></div><p class="cart-item-price">${unitRate(cart)} / mask</p><div class="cart-item-bottom"><div class="quantity-control"><button data-delta="-1" data-id="${item.id}" aria-label="Decrease ${design.name} quantity">−</button><output aria-label="${design.name} quantity">${item.quantity}</output><button data-delta="1" data-id="${item.id}" aria-label="Increase ${design.name} quantity" ${item.quantity === 99 ? 'disabled' : ''}>+</button></div><div><span class="line-price">${money(item.total)}</span><span class="line-label">${price.savings > 0 ? "free-mask savings applied" : "item total"}</span></div></div></div></article>`;
     }).join('');
-    const progress = price.quantity === 1 ? `Add another face to get 2 for ${money(config.pricing.bundles[2])}.` : price.quantity === 2 ? `One more personality? Get 3 for ${money(config.pricing.bundles[3])}.` : price.quantity === 3 ? `Complete the crew: get 4 for ${money(config.pricing.bundles[4])}.` : `Your ${price.quantity}-mask bundle saves you ${money(price.savings)}.`;
-    $('#cart-summary').innerHTML = `<p class="bundle-progress">${progress}</p>${summaryMarkup(price)}<button class="button button-blue cart-checkout" id="start-checkout">${price.needsQuote ? 'REQUEST QUOTE VIA WHATSAPP' : config.directOrdersEnabled ? 'CHECKOUT' : 'ORDER ON WHATSAPP'} ${icon('arrow')}</button><button class="continue-shopping" data-continue>Continue shopping</button>`;
+    const allowance = freeAllowance(cart);
+    const progress = allowance ? `You unlocked ${allowance} free ${allowance === 1 ? 'mask' : 'masks'}! Choose your free designs at checkout.` : 'Buy 2, get 1 free. Buy 3, get 2 free. Choose your free designs at checkout.';
+    $('#cart-summary').innerHTML = `<p class="bundle-progress">${progress}</p>${summaryMarkup(price)}<button class="button button-blue cart-checkout" id="start-checkout">${price.needsQuote ? 'REQUEST QUOTE VIA WHATSAPP' : allowance ? 'CHOOSE YOUR FREE MASKS' : config.directOrdersEnabled ? 'CHECKOUT' : 'ORDER ON WHATSAPP'} ${icon('arrow')}</button><button class="continue-shopping" data-continue>Continue shopping</button>`;
   }
   renderCart();
   $('[data-open-cart]').addEventListener('click', event => openDialog($('#cart-drawer'), event.currentTarget));
@@ -210,7 +213,8 @@
       $('#checkout-form').hidden = false;
       $('#order-success').hidden = true;
       $('#order-status').hidden = true;
-      $('#checkout-review').innerHTML = `<p class="review-items">${pricedItems(cart).map(item => `${config.designs.find(d => d.id === item.id).name} × ${item.quantity} &mdash; ${money(item.total)}`).join('<br>')}</p>${summaryMarkup(priceCart(cart))}`;
+      renderFreePicker();
+      renderCheckoutReview();
       closeDialog($('#cart-drawer'));
       openDialog($('#checkout-dialog'));
       window.MasklabMetaPixel?.initiateCheckout(cart);
@@ -219,6 +223,7 @@
   window.addEventListener('storage', event => {
     if (event.key !== storageKey) return;
     try { cart = sanitizeCart(JSON.parse(event.newValue)); } catch { cart = []; }
+    freeCart = [];
     renderCart();
     if ($('#checkout-dialog').open) {
       closeDialog($('#checkout-dialog'));
@@ -227,6 +232,33 @@
     }
     $('#whatsapp-fallback').hidden = true;
     $('#whatsapp-link').removeAttribute('href');
+  });
+
+  function renderCheckoutReview() {
+    $('#checkout-review').innerHTML = `<p class="review-items">${pricedItems(cart, freeCart).map(item => `${config.designs.find(d => d.id === item.id).name} &times; ${item.quantity} &mdash; ${item.free ? '<strong>FREE</strong>' : money(item.total)}`).join('<br>')}</p>${summaryMarkup(priceCart(cart, freeCart))}`;
+  }
+  function renderFreePicker() {
+    const allowance = freeAllowance(cart);
+    const picker = $('#free-mask-picker');
+    picker.hidden = !allowance;
+    const selected = freeCart.flatMap(item => Array(item.quantity).fill(item.id));
+    $('#free-mask-options').innerHTML = Array.from({ length: allowance }, (_, index) => `<label class="free-mask-choice"><img src="${config.designs.find(d => d.id === selected[index])?.thumbnail || 'assets/brand/logo.png'}" alt="" width="56" height="72"><span>FREE MASK ${index + 1}<select data-free-slot="${index}" aria-label="Free mask ${index + 1}" required><option value="">Choose a free design</option>${config.designs.filter(d => d.available !== false).map(d => `<option value="${d.id}" ${d.id === selected[index] ? 'selected' : ''}>${d.name}</option>`).join('')}</select></span><b>FREE</b></label>`).join('');
+    updateFreeSelections();
+  }
+  function updateFreeSelections() {
+    freeCart = sanitizeCart($$('#free-mask-options select').filter(select => select.value).map(select => ({id: select.value, quantity: 1})));
+    const allowance = freeAllowance(cart);
+    const chosen = freeCart.reduce((sum,item) => sum + item.quantity, 0);
+    $('#free-mask-status').textContent = chosen === allowance ? (allowance ? 'Your free masks are selected. You only pay for the masks in your bag.' : '') : `Choose ${allowance - chosen} more free ${allowance - chosen === 1 ? 'mask' : 'masks'} to complete your order.`;
+    $('#whatsapp-fallback').hidden = true;
+    $('#whatsapp-link').removeAttribute('href');
+    renderCheckoutReview();
+  }
+  $('#free-mask-options').addEventListener('change', event => {
+    if (!event.target.matches('select')) return;
+    const design = config.designs.find(d => d.id === event.target.value);
+    event.target.closest('label').querySelector('img').src = design?.thumbnail || 'assets/brand/logo.png';
+    updateFreeSelections();
   });
 
   const form = $('#checkout-form');
@@ -254,6 +286,12 @@
     event.preventDefault();
     if (submitting) return;
     if (!cart.length) { notify('Add a mask before checking out.'); closeDialog($('#checkout-dialog')); return; }
+    try { validateFreeCart(cart, freeCart, true); } catch (error) {
+      $('#free-mask-status').textContent = error.message;
+      $('#free-mask-picker select:invalid')?.reportValidity();
+      $('#free-mask-picker select:invalid')?.focus();
+      return;
+    }
     const directOrder = config.directOrdersEnabled === true && event.submitter?.value === 'order';
     const customer = Object.fromEntries(new FormData(form));
     for (const name of ['name', 'phone', 'area', 'address']) {
@@ -266,7 +304,7 @@
     if (!form.reportValidity()) return;
     $('#whatsapp-fallback').hidden = true;
     if (!directOrder) {
-      const url = `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(buildMessage(cart, customer))}`;
+      const url = `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(buildMessage(cart, customer, freeCart))}`;
       $('#whatsapp-link').href = url;
       $('#whatsapp-fallback').hidden = false;
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -288,7 +326,7 @@
       }
       const response = await fetch(config.orderEndpoint, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({...orderAttempt, cart: submittedCart, customer, payment:'cod', website: customer.website}),
+        body: JSON.stringify({...orderAttempt, cart: submittedCart, freeCart, customer, payment:'cod', website: customer.website}),
         signal: AbortSignal.timeout(20000)
       });
       const result = await response.json().catch(() => null);
@@ -325,21 +363,17 @@
     }
   });
 
-  $('#bundle-grid').innerHTML = offerQuantities.map(quantity => {
-    const total = config.pricing.bundles[quantity];
-    const original = config.pricing.regularBundles[quantity];
-    return `<article class="bundle-card ${quantity === 4 ? 'featured' : ''}">${quantity === 4 ? '<span class="bundle-ribbon">BEST VALUE</span>' : ''}<p class="bundle-label">${['THE SOLO PERSONALITY', 'THE DOUBLE TAKE', 'THE WHOLE MOOD', 'THE FULL CREW'][quantity - 1]}</p><h3>${quantity} ${quantity === 1 ? 'MASK' : 'MASKS'}</h3><p class="bundle-price"><sup>$</sup>${total / 100}${sale || quantity > 1 ? `<del><span class="sr-only">Bought separately at regular price </span>${money(original)}</del>` : ''}</p><p class="bundle-savings">${sale || quantity > 1 ? `SAVE ${money(original - total)} · MIX ANY DESIGNS` : 'ONE FACE. ALL THE ATTITUDE.'}</p><a class="button ${quantity === 4 ? 'button-blue' : 'button-outline'}" href="#shop">CHOOSE YOUR${quantity === 1 ? ' FACE' : 'S'} ${icon('arrow')}</a></article>`;
-  }).join('');
+  $('#bundle-grid').innerHTML = [1, 2, 3].map(paid => `<article class="bundle-card ${paid === 3 ? 'featured' : ''}">${paid === 3 ? '<span class="bundle-ribbon">BEST VALUE</span>' : ''}<p class="bundle-label">${paid === 1 ? 'ONE FACE. ALL THE ATTITUDE.' : 'MIX ANY DESIGNS'}</p><h3>${paid === 1 ? 'ONE MASK' : `BUY ${paid} MASKS`}</h3><p class="bundle-price">${paid === 1 ? '<sup>$</sup>15' : `+${paid - 1} FREE`}</p><p class="bundle-savings">${paid === 1 ? 'YOUR NEXT PERSONALITY' : 'CHOOSE YOUR FREE DESIGNS AT CHECKOUT'}</p><a class="button ${paid === 3 ? 'button-blue' : 'button-outline'}" href="#shop">CHOOSE YOUR MASKS ${icon('arrow')}</a></article>`).join('');
 
   const policies = {
     delivery: { title: 'Delivery information', copy: config.details.delivery || `Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Enter your city and full delivery address at checkout. Coverage and timing details will be added once available.` },
     returns: { title: 'Return & Exchange Policy', copy: config.details.returns || 'Masklab’s returns and exchanges policy will be added here once provided. Please contact the team on WhatsApp to confirm the applicable conditions before ordering, or for help with an item you received.' },
     privacy: { title: 'Privacy information', copy: config.details.privacy || (!config.directOrdersEnabled ? 'Orders are sent through WhatsApp. Your contact and delivery details are included in a message you review and send to Masklab yourself. Your bag and offer reminder are saved in your browser; your contact and delivery details are not saved in browser storage. We use Umami to measure website visits and WhatsApp checkout attempts without sending your contact or delivery details to analytics. Meta Pixel shares page visits and shopping actions with Meta to measure ads and starts automatically when this website loads. Masklab’s full business privacy statement will be added when supplied.' : 'We use Umami to measure website visits, placed order values and WhatsApp checkout attempts without sending your contact or delivery details to analytics. We use Meta Pixel to share page visits and shopping actions with Meta to measure ads. Meta tracking starts automatically when this website loads. Your bag and the offer reminder are saved in your browser, along with an order retry identifier for the current tab. Your contact and delivery details are not saved in browser storage. Place order sends those details to our order service and email provider to notify Masklab and send your confirmation. Order details are retained in those emails and provider logs. WhatsApp orders include your details in a message you send yourself. Masklab’s full business privacy statement will be added when supplied.') },
-    terms: { title: 'Ordering information', copy: config.details.terms || (!config.directOrdersEnabled ? 'All orders are placed through WhatsApp. Choose your designs, review your bag, and enter your contact and delivery details. Select Order on WhatsApp, then tap Send in WhatsApp to send your order request. Masklab will confirm availability and delivery with you there. Payment is cash on delivery. Bundle savings apply automatically in your bag. An order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.' : 'Choose your designs, review your bag, and add your contact and delivery details. Choose Order on WhatsApp to send a prepared message, or Place order to submit here and receive an email confirmation. Payment is cash on delivery. Masklab confirms availability and delivery. Bundle savings apply automatically in your bag. A submitted order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.') }
+    terms: { title: 'Ordering information', copy: config.details.terms || (!config.directOrdersEnabled ? 'All orders are placed through WhatsApp. Choose your designs, review your bag, and enter your contact and delivery details. Select Order on WhatsApp, then tap Send in WhatsApp to send your order request. Masklab will confirm availability and delivery with you there. Payment is cash on delivery. Choose your free designs at checkout based on the masks you buy. An order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.' : 'Choose your designs, review your bag, and add your contact and delivery details. Choose Order on WhatsApp to send a prepared message, or Place order to submit here and receive an email confirmation. Payment is cash on delivery. Masklab confirms availability and delivery. Choose your free designs at checkout based on the masks you buy. A submitted order request does not guarantee stock availability. Masklab’s full terms of sale will be added once supplied.') }
   };
   const faqs = [
     ['What is a Masklab balaclava?', 'A streetwear balaclava with personality. Choose from 11 expressive animal prints and bold faces—one base product, eleven different designs.'],
-    ['Can I mix different designs in a bundle?', `Yes. Mix any two designs for ${money(config.pricing.bundles[2])}, any three for ${money(config.pricing.bundles[3])}, or any four for ${money(config.pricing.bundles[4])}. Savings apply automatically in your bag. No code needed.`],
+    ['Can I mix different designs in a bundle?', `Yes. One mask is ${money(config.product.unitPrice)}. ${offerCopy}. Add the masks you want to buy to your bag. When you buy two, choose one additional free mask at checkout; when you buy three, choose two additional free masks. Mix any available designs. Offers repeat for larger orders. No code needed.`],
     ['How do I place an order?', !config.directOrdersEnabled ? 'All orders are placed through WhatsApp. Add your favorite faces to the bag, enter your delivery details, and select Order on WhatsApp. Review the prepared message and tap Send in WhatsApp. Masklab will confirm availability and delivery with you there. Pay cash on delivery.' : 'Add your favorite faces to the bag and enter your delivery details. Choose Order on WhatsApp and tap Send, or enter your email and choose Place order to submit directly. Pay cash on delivery. Masklab confirms availability and delivery.'],
     ['What about sizing and washing?', [config.details.sizing, config.details.care || 'Care instructions will be available soon.'].filter(Boolean).join('\n\n')],
     ['Where do you deliver, and how much is delivery?', config.details.delivery || `Delivery is ${money(config.pricing.deliveryFee)}, with free delivery on orders above ${money(config.pricing.freeDeliveryAbove)}. Any delivery fee is included in your order total. Coverage and timing details will be added once available.`],

@@ -5,12 +5,12 @@
     email: 'alaasaasouh8@gmail.com',
     whatsapp: '96181374508',
     instagram: 'https://www.instagram.com/masklab.lb/',
-    product: { id: 'masklab-balaclava', name: 'MASKLAB Balaclava', unitPrice: 1500, regularPrice: 1900, currency: 'USD' },
+    product: { id: 'masklab-balaclava', name: 'MASKLAB Balaclava', unitPrice: 1500, regularPrice: 1500, currency: 'USD' },
     directOrdersEnabled: false,
     // GitHub Pages uses the Vercel function; Vercel and local previews use their own origin.
     orderEndpoint: typeof location !== 'undefined' && location.hostname === 'alaasaasouh.github.io' ? 'https://masklablb.vercel.app/api/order' : '/api/order',
-    pricing: { bundles: { 1: 1500, 2: 2600, 3: 3600, 4: 4000 }, bulkUnitPrice: 1000, mixedDesigns: true, deliveryFee: 400, freeDeliveryAbove: 6500 },
-    promotion: { active: true, id: 'december-bundle-offers-2026', name: 'Limited-time offer' },
+    pricing: { mixedDesigns: true, deliveryFee: 400, freeDeliveryAbove: 6500 },
+    promotion: { active: true, id: 'buy-more-get-free-2026', name: 'Limited-time offer' },
     // Add only confirmed policies. null displays an honest contact-to-confirm message.
     details: {
       sizing: 'All Masklab balaclavas are one size.',
@@ -35,7 +35,6 @@
       { id: 'frosty-fang', name: 'Frosty Fang', photoRevision: '20261109' },
     ]
   };
-  store.pricing.regularBundles = Object.fromEntries(Object.keys(store.pricing.bundles).map(quantity => [quantity, Number(quantity) * store.product.regularPrice]));
   store.designs = store.designs.map(d => {
     const revision = d.photoRevision ? `?v=${d.photoRevision}` : "";
     return { ...d, image: `assets/products/${d.id}.webp${revision}`, thumbnail: `assets/products/${d.id}-480.webp${revision}` };

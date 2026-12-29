@@ -3,7 +3,7 @@ const {randomUUID} = require('node:crypto');
 const {createOrderHandler, validateOrder, emailPayload} = require('../server/orders.cjs');
 const now = Date.now();
 const env = {BREVO_API_KEY:'test-only-key',ORDER_FROM_EMAIL:'sender@example.com',ORDER_TO_EMAIL:'owner@example.com',ORDER_ALLOWED_ORIGINS:'https://shop.example.com,https://owner.github.io'};
-const body = () => ({requestId:randomUUID(),startedAt:now,payment:'cod',cart:[{id:'clowbreaker',quantity:1},{id:'meowtrix',quantity:2}],customer:{name:'QA & Test',email:'customer@example.com',phone:'+961 76 123 456',area:'Beirut',address:'Test street',notes:'<img src=x onerror=alert(1)>'}});
+const body = () => ({requestId:randomUUID(),startedAt:now,payment:'cod',cart:[{id:'clowbreaker',quantity:1},{id:'meowtrix',quantity:1}],freeCart:[{id:'meowtrix',quantity:1}],customer:{name:'QA & Test',email:'customer@example.com',phone:'+961 76 123 456',area:'Beirut',address:'Test street',notes:'<img src=x onerror=alert(1)>'}});
 function invoke(handler, data, overrides = {}) {
   const req = {method:'POST',headers:{origin:'https://shop.example.com','content-type':'application/json'},body:data,socket:{remoteAddress:'127.0.0.1'},...overrides};
   return new Promise((resolve,reject) => {
@@ -15,22 +15,25 @@ function invoke(handler, data, overrides = {}) {
 (async () => {
   const sample = body();
   const order = validateOrder({...sample,total:1},now);
-  assert.equal(order.price.grandTotal,4000);
-  assert.equal(order.price.subtotal,5700);
-  assert.equal(order.price.savings,2100);
-  for (const [quantity,total,delivery] of [[1,1500,400],[2,2600,400],[3,3600,400],[4,4000,400],[5,5000,400],[6,6000,400],[7,7000,0]]) {
-    const saleOrder = validateOrder({...sample,cart:[{id:'clowbreaker',quantity}],total:1,grandTotal:1},now);
+  assert.equal(order.price.grandTotal,3400);
+  assert.equal(order.price.subtotal,4500);
+  assert.equal(order.price.savings,1500);
+  for (const [quantity,total,delivery] of [[1,1500,400],[2,3000,400],[3,4500,400],[4,6000,400],[5,7500,0],[6,9000,0],[7,10500,0]]) {
+    const saleOrder = validateOrder({...sample,cart:[{id:'clowbreaker',quantity}],freeCart: quantity > 1 ? [{id:'meowtrix',quantity:Math.floor(quantity/3)*2+(quantity%3===2?1:0)}] : [],total:1,grandTotal:1},now);
     assert.equal(saleOrder.price.total,total);
     assert.equal(saleOrder.price.delivery,delivery);
     assert.equal(saleOrder.price.grandTotal,total+delivery);
   }
+  for(const freeCart of [[],[{id:'meowtrix',quantity:2}],[{id:'bark-vader',quantity:1}],null,{}]) assert.throws(()=>validateOrder({...sample,freeCart},now));
+  assert.notEqual(validateOrder({...sample,freeCart:[{id:'fangzilla',quantity:1}]},now).key,order.key,'Free designs are bound to the order');
   const payload = emailPayload(order,env);
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Meowtrix x 1') && v.textContent.includes('FREE')));
   assert.equal(payload.messageVersions.length,2);
   assert.equal(payload.messageVersions[0].to[0].email,'customer@example.com');
   assert.equal(payload.messageVersions[1].to[0].email,'owner@example.com');
-  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Total due on delivery: $40')));
-  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Limited-time offer + bundle savings: $21')));
-  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Applied price per mask: $12')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Total due on delivery: $34')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Free-mask savings: $15')));
+  assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Price per paid mask: $15')));
   assert.ok(payload.messageVersions.every(v=>!/\$\d+\.\d/.test(v.textContent)));
   assert.ok(payload.messageVersions.every(v=>v.textContent.includes('Cash on delivery (unpaid)')));
   assert.ok(payload.messageVersions.every(v=>!v.htmlContent.includes('<img')));
@@ -52,7 +55,7 @@ function invoke(handler, data, overrides = {}) {
     return {ok:true,status:201,json:async()=>({messageIds:['customer-id','owner-id']})};
   }});
   const first = await invoke(handler,sample);
-  assert.equal(first.status,200);assert.equal(first.body.grandTotal,4000);
+  assert.equal(first.status,200);assert.equal(first.body.grandTotal,3400);
   assert.equal(first.headers['Cache-Control'],'no-store');
   assert.equal((await invoke(handler,sample)).body.orderId,first.body.orderId);
   assert.equal(seen.size,1,'Retries produce one email batch');
